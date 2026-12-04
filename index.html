@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Site Progress Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+/* =====================================================================
+   FIREBASE SETTINGS — paste the values from your Firebase project here
+   (Firebase console → Project settings → Your apps → Web app → Config).
+   While apiKey starts with "PASTE", the tracker runs in DEMO MODE with
+   sample data kept only in this browser.
+   ===================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDcVXxfIPbI7BF6sgVxE99Tq5Wswf636u0",
+  authDomain: "formationtracker-314.firebaseapp.com",
+  projectId: "formationtracker-314",
+  storageBucket: "formationtracker-314.firebasestorage.app",
+  messagingSenderId: "807379966952",
+  appId: "1:807379966952:web:68fe51a5344d39f150225d"
+};
+</script>
+<style>
+/* VOICE: a project-controls dashboard a client would trust — confident, clean, exact
+   IDEA: the planning office's live control room: S-curves, mapping sheets and reports in one place
+   PICTURE: the progress S-curve and the colour-coded site plan, each the hero of its page
+   COLOUR and TYPE: deep navy navigation, white cards on a cool grey ground, royal blue for actuals, orange for forecast, mapping-sheet green/yellow/sky; Plus Jakarta Sans
+   LAYOUT: fixed side menu + top bar; dashboard grid of KPI cards, curve, pies; map, curves, reports, daily, register, team pages */
+:root{color-scheme:light;
+--bg:#f3f5fa;--card:#ffffff;--ink:#0f172a;--ink2:#334155;--mut:#64748b;--line:#e4e8f0;--soft:#f8fafc;
+--nav:#0b1b34;--nav2:#13284a;--navink:#c9d4e6;--navmut:#7f91b0;
+--pri:#2563eb;--pri-s:#e8efff;--vio:#7c3aed;--org:#f97316;--grn:#16a34a;--amb:#d97706;--ros:#e11d48;--sky:#0ea5e9;
+--ok:#16a34a;--risk:#f59e0b;--late:#e11d48;--done:#2563eb;--nd:#cbd5e1;
+--ac:#22c55e;--ai:#facc15;--an:#38bdf8;--ax:#ffffff;
+--p1:#4f46e5;--p2:#0ea5e9;--p3:#f59e0b;--p4:#10b981;
+--road:#e9edf4;--grass:#e3f4e8;--sh:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.06);--r:14px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+h1,h2,h3,h4{margin:0;line-height:1.15;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(24px,2.6vw,32px);font-weight:800}h2{font-size:18px;font-weight:700}h3{font-size:16px;font-weight:700}
+button,select,input,textarea{font:inherit;font-size:15px;color:var(--ink)}
+button,select,input[type=date],input[type=search],input[type=text],input[type=email],input[type=password],input[type=number]{min-height:42px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px}
+select{padding-right:30px}
+button{cursor:pointer;font-weight:600;transition:background .15s,border-color .15s,box-shadow .15s}
+button:hover{border-color:#cbd5e1}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri);box-shadow:0 2px 8px rgba(37,99,235,.25)}button.pri:hover{background:#1d4ed8}
+button[disabled]{opacity:.55;cursor:progress}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.muted{color:var(--mut)}.small{font-size:13.5px}.nowrap{white-space:nowrap}
+/* ---------- sign-in ---------- */
+.gate{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.gate .side{background:radial-gradient(1200px 600px at -10% -20%,#1e3a8a 0%,transparent 60%),radial-gradient(900px 500px at 120% 120%,#5b21b6 0%,transparent 55%),var(--nav);color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.brand{display:flex;gap:12px;align-items:center;font-weight:800;font-size:18px;color:#fff}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:grid;place-items:center;box-shadow:0 6px 18px rgba(59,130,246,.4);flex:none}
+.gate .side h2{font-size:clamp(30px,3.6vw,46px);font-weight:800;line-height:1.08;margin-top:28px}
+.gate .side p{color:#b8c6de;margin:12px 0 0;max-width:44ch;font-size:16px}
+.plan{width:100%;max-width:560px;height:auto;filter:drop-shadow(0 18px 40px rgba(0,0,0,.35))}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:#cbd5e1}.key span{display:inline-flex;gap:7px;align-items:center}.key i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.gate main{display:grid;place-items:center;padding:clamp(24px,5vw,64px)}
+.gate form,.gate .box{width:min(420px,100%);background:var(--card);border-radius:18px;padding:clamp(24px,4vw,40px);box-shadow:0 10px 40px rgba(15,23,42,.08);border:1px solid var(--line)}
+.gate form h1{font-size:28px}
+.gate label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px;color:var(--ink2)}
+.gate input[type=email],.gate input[type=password],.gate input[type=text],.gate select{width:100%;min-height:48px}
+.pw{position:relative}.pw input{padding-right:70px}.pw button{position:absolute;right:5px;top:5px;bottom:5px;min-height:0;border:0;background:transparent;color:var(--mut);font-size:13px}
+.rem{display:flex!important;gap:10px;align-items:center;font-weight:500!important}.rem input{width:18px;height:18px;accent-color:var(--pri)}
+.big{width:100%;min-height:50px;font-size:16px;margin-top:18px}
+.sso{width:100%;min-height:52px;display:flex;gap:12px;align-items:center;justify-content:center;font-size:16px;margin-top:12px;border:1px solid #cbd5e1;background:#fff;border-radius:12px}
+.sso:hover{background:#f8fafc;border-color:#94a3b8}.sso svg{width:20px;height:20px;flex:none}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:20px 0 4px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.roles{display:grid;gap:10px;margin-top:16px}
+.roles button{display:flex;gap:14px;align-items:center;text-align:left;padding:14px 16px;border-radius:12px;min-height:64px;background:#fff}
+.roles button:hover{border-color:var(--pri);background:var(--pri-s)}
+.roles .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}.roles .ic svg{width:20px;height:20px}
+.roles small{display:block;color:var(--mut);font-weight:500;font-size:13px}
+.links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}
+.credbox{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px 16px;margin-top:14px}.credbox p{margin:0 0 10px;font-size:14px;color:#065f46}
+.crow{display:flex;gap:12px;align-items:baseline;margin:4px 0}.crow span{width:90px;flex:none;color:var(--mut);font-size:13px}.crow b{font-size:19px}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em}
+.gate .box form{width:100%;background:none;border:0;padding:0;box-shadow:none;border-radius:0}
+.code{width:100%;font:800 30px/1 ui-monospace,Menlo,monospace;letter-spacing:.45em;text-align:center;padding:14px 0 14px .45em;min-height:64px;border-radius:12px}
+.qr{width:184px;height:184px;margin:6px auto;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px;display:grid;place-items:center}.qr svg{width:100%;height:100%}
+.key2{font:600 14px ui-monospace,Menlo,monospace;background:var(--soft);border:1px dashed #cbd5e1;border-radius:10px;padding:10px;text-align:center;word-break:break-all;letter-spacing:.06em}
+.stepl{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:14px;counter-reset:s}.stepl li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:14px}
+.stepl li::before{counter-increment:s;content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--pri-s);color:var(--pri);font-weight:800;display:grid;place-items:center;font-size:13px}
+.shield{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#dbeafe,#ede9fe);display:grid;place-items:center;color:#4f46e5;margin-bottom:14px}.shield svg{width:26px;height:26px}
+.me .mfa{font-size:12px;color:#86efac;display:flex;gap:6px;align-items:center;background:none;border:0;padding:0;min-height:0;cursor:pointer;font-weight:600}.me .mfa.off{color:#fdba74}
+.boot{min-height:100vh;display:grid;place-items:center;background:var(--nav);color:#c9d4e6}
+.boot .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#60a5fa;animation:sp 0.8s linear infinite;margin:0 auto 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{min-height:22px;color:var(--ros);font-weight:600;font-size:14px;margin:12px 0 0}
+.linkish{background:none;border:0;padding:0;min-height:0;color:var(--pri);font-weight:600;font-size:14px}
+.demo{background:#fff7e6;color:#7a4a00;border:1px solid #fcd9a0;border-radius:10px;padding:10px 12px;font-size:13.5px;margin:12px 0 0}
+@media(max-width:820px){.gate{grid-template-columns:minmax(0,1fr)}.plan{max-height:160px}.gate .side h2{margin-top:14px}}
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.nav{background:var(--nav);color:var(--navink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 14px;gap:6px}
+.nav .brand{padding:2px 8px 18px}
+.nav .proj{font-size:12.5px;color:var(--navmut);font-weight:500;line-height:1.3;margin-top:2px}
+.nav a{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;color:var(--navink);text-decoration:none;font-weight:600;font-size:14.5px;min-height:44px}
+.nav a svg{width:19px;height:19px;flex:none;opacity:.85}
+.nav a:hover{background:var(--nav2);color:#fff}
+.nav a[aria-current]{background:linear-gradient(90deg,rgba(59,130,246,.28),rgba(59,130,246,.08));color:#fff}
+.nav a[aria-current] svg{opacity:1;color:#93c5fd}
+.nav .sp{flex:1}
+.me{border-top:1px solid #1f3558;padding:14px 8px 0;display:grid;gap:10px}
+.me .av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#a78bfa);display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.me .row1{display:flex;gap:10px;align-items:center}.me b{color:#fff;font-size:14px;display:block}.me small{color:var(--navmut)}
+.me button{background:transparent;color:var(--navink);border-color:#2a426a;min-height:38px}
+.topbar{position:sticky;top:0;z-index:10;background:rgba(243,245,250,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px clamp(14px,3vw,32px);display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}
+.topbar .ttl{margin-right:auto}.topbar .ttl p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+.live{display:inline-flex;gap:7px;align-items:center;font-weight:700;font-size:13px;color:#15803d;background:#dcfce7;border-radius:99px;padding:5px 11px}.live i{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+.live.off{color:#9a3412;background:#ffedd5}.live.off i{background:#f97316;box-shadow:none}
+.datechip{font-size:13px;font-weight:600;color:var(--ink2);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px}
+.content{padding:22px clamp(14px,3vw,32px) 48px;max-width:1500px}
+@media(max-width:980px){.shell{grid-template-columns:minmax(0,1fr)}.nav{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:8px 10px;gap:4px}.nav .brand{display:none}.nav .brand .t,.nav .sp,.nav .proj{display:none}.nav a{flex:none;padding:8px 12px}.me{border:0;padding:0;display:flex}.me .row1 div{display:none}.topbar{position:static}}
+.view{display:none}.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+/* ---------- cards ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.ch{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.ch p{margin:3px 0 0;color:var(--mut);font-size:13px}
+.grid{display:grid;gap:16px}
+.g-kpi{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+@media(max-width:600px){.g-kpi{grid-template-columns:1fr 1fr;gap:10px}.g-kpi .card{padding:14px}.kpi .ic{width:34px;height:34px}.kpi .ic svg{width:18px;height:18px}}
+.g-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.g-2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g-4{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+@media(max-width:1100px){.g-21{grid-template-columns:minmax(0,1fr)}}
+.mt{margin-top:16px}
+.kpi{position:relative;overflow:hidden}
+.kpi .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.kpi .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none}.kpi .ic svg{width:22px;height:22px}
+.kpi .l{font-size:13px;color:var(--mut);font-weight:600}
+.kpi .v{font-size:clamp(28px,2.6vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12.5px;color:var(--mut);margin-top:6px}
+.kpi .pb{height:6px;border-radius:99px;background:var(--soft);margin-top:12px;overflow:hidden;border:1px solid var(--line)}.kpi .pb span{display:block;height:100%;border-radius:99px}
+.up{color:var(--grn);font-weight:700}.dn{color:var(--ros);font-weight:700}
+.cv{position:relative;height:330px}.cv.sm{height:230px}.cv.md{height:280px}
+.pie{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:16px;align-items:center}
+.pie .cv{height:200px}
+.pie .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}.pie .ctr b{display:block;font-size:26px;font-weight:800;line-height:1}.pie .ctr span{font-size:12px;color:var(--mut)}
+.pl-list{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13.5px}
+.pl-list li{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.pl-list i{width:12px;height:12px;border-radius:4px;display:block;border:1px solid rgba(0,0,0,.06)}
+.pl-list b{font-variant-numeric:tabular-nums}.pl-list em{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums;width:40px;text-align:right}
+.card,.g-21>div,.g-2>div{container-type:inline-size}
+@container (max-width:480px){.pie{grid-template-columns:minmax(0,1fr)}.pie .cv{width:200px;margin:0 auto}}
+@media(max-width:520px){.pie{grid-template-columns:minmax(0,1fr)}}
+.lgd{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}.lgd span{display:inline-flex;gap:6px;align-items:center}
+.ln{width:20px;height:0;border-top:2.5px solid;display:inline-block}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none;border:1px solid rgba(0,0,0,.08)}
+.phase{display:grid;gap:8px}
+.phase .hd{display:flex;justify-content:space-between;align-items:baseline}.phase .hd b{font-size:22px;font-weight:800}
+.bar2{height:10px;border-radius:99px;background:var(--soft);position:relative;border:1px solid var(--line);overflow:visible}
+.bar2 span{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.bar2 em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);border-radius:2px}
+.tag{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.tag i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.t-ok{background:#dcfce7;color:#166534}.t-risk{background:#fef3c7;color:#92400e}.t-late{background:#ffe4e6;color:#9f1239}.t-done{background:#dbeafe;color:#1e40af}.t-nd{background:#f1f5f9;color:#475569}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{font-size:12px;color:var(--mut);font-weight:700;white-space:nowrap;background:var(--soft);position:sticky;top:0;z-index:1}
+th[data-k]{cursor:pointer}th[data-k]:hover{color:var(--ink)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:#fafbff}
+tbody tr[data-p],tbody tr[data-a]{cursor:pointer}
+tr.cur td{background:var(--pri-s)!important}tr.cur td:first-child{font-weight:700}
+tfoot td{font-weight:700;background:var(--soft)}
+.scroll{overflow-x:auto}.tbl{border:1px solid var(--line);border-radius:12px;overflow:auto}
+.tbl table th:first-child,.tbl table td:first-child{padding-left:16px}
+.track{height:12px;background:var(--soft);border-radius:99px;overflow:hidden;position:relative;border:1px solid var(--line);display:flex}
+.track>span{display:block;height:100%}
+.track>em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.pos{color:var(--grn);font-weight:700}.neg{color:var(--ros);font-weight:700}
+/* toolbar */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;border-radius:8px;min-height:34px;padding:4px 12px;background:transparent;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+/* map */
+.g-map{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
+@media(max-width:1180px){.g-map{grid-template-columns:minmax(0,1fr)}}
+.mapwrap{position:relative;background:linear-gradient(#fbfcfe,#f6f8fc);border:1px solid var(--line);border-radius:12px;padding:6px}
+#map{width:100%;height:auto;display:block;touch-action:manipulation}
+#map .pl{stroke:#94a3b8;stroke-width:.4;cursor:pointer;transition:opacity .15s,fill .4s}
+#map .pl:hover{stroke:var(--ink);stroke-width:1}
+#map .pl.dim{opacity:.12}#map .pl.sel{stroke:var(--ink);stroke-width:2.2}
+#map .pl.flash{stroke:var(--org);stroke-width:2.6}
+#map .lb{font-size:5.2px;fill:#0f172a;pointer-events:none;text-anchor:middle;font-weight:700;display:none}
+#map .lb.w{fill:#fff}#map.zoomed .lb{display:block}#map .blk{fill:none;stroke:#94a3b8;stroke-width:.7}
+.s0{fill:#e2e8f0}.ok{fill:var(--ok)}.risk{fill:var(--risk)}.late{fill:var(--late)}.nd{fill:var(--nd)}.done{fill:var(--done)}
+.ac{fill:var(--ac)}.ai{fill:var(--ai)}.an{fill:var(--an)}.ax{fill:var(--ax)}
+.p1{fill:var(--p1)}.p2{fill:var(--p2)}.p3{fill:var(--p3)}.p4{fill:var(--p4)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:13.5px}
+.legend button{min-height:34px;padding:4px 11px;font-weight:600;display:inline-flex;gap:7px;align-items:center;border-radius:99px}.legend button.off{opacity:.4}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--ink);color:#fff;white-space:nowrap}
+.tip{position:absolute;pointer-events:none;background:#0f172a;color:#fff;font-size:13px;padding:9px 11px;border-radius:10px;max-width:260px;display:none;z-index:3;line-height:1.4;box-shadow:0 8px 24px rgba(15,23,42,.25)}
+.steps{list-style:none;padding:0;margin:12px 0;font-size:13.5px}
+.steps li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);align-items:center}
+.steps li .dt{color:var(--mut);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.steps li.fut{color:var(--mut)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #cbd5e1;background:#fff}.dot.ac{background:var(--ac);border-color:var(--ac)}.dot.ai{background:var(--ai);border-color:#eab308}
+textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)}
+.feed{list-style:none;margin:0;padding:0;font-size:13.5px}
+.feed li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.feed .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff}
+.feed time{color:var(--mut);font-size:12px;display:block}
+.toast{position:fixed;right:20px;bottom:20px;background:#0f172a;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;z-index:40;max-width:min(440px,92vw);box-shadow:0 12px 32px rgba(15,23,42,.3);display:flex;gap:10px;align-items:center}
+.toast::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none}
+.toast.bad{background:var(--ros)}.toast.bad::before{background:#fff}
+/* reports */
+.rtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
+.rtabs button{flex:none;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:var(--sh);text-align:left;min-height:56px}
+.rtabs button .ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none}.rtabs button .ic svg{width:18px;height:18px}
+.rtabs button small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.rtabs button[aria-pressed=true]{background:var(--nav);color:#fff;border-color:var(--nav)}.rtabs button[aria-pressed=true] small{color:#b8c6de}
+.rhead{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.rhead .meta{font-size:13px;color:var(--mut);margin-top:4px}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 16px}
+.mini div{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.mini b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}.mini span{font-size:12.5px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+/* forms */
+.form2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.form2 label{font-size:13px;font-weight:600;display:grid;gap:5px;color:var(--ink2)}
+.labour{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:6px 18px}
+.labour label{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;font-size:14px}.labour input{text-align:right}
+.iss{display:grid;grid-template-columns:140px 90px minmax(0,1fr) 110px auto;gap:6px;margin-bottom:6px}
+@media(max-width:700px){.iss{grid-template-columns:1fr 1fr}.iss input.d{grid-column:1/-1}}
+details{margin-top:16px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.overlay.on{display:flex}.overlay .card{width:min(720px,100%);max-height:90vh;overflow:auto}.overlay textarea{min-height:300px;font:13px/1.4 ui-monospace,Menlo,monospace}
+.empty{text-align:center;padding:40px 16px}
+@media(max-width:640px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media print{.nav,.topbar .tools,.noprint,.rtabs,.toast,#dailyForm{display:none!important}.shell{display:block}.content{padding:0}.card{box-shadow:none;break-inside:avoid}body{background:#fff}.view{display:none!important}.view.on{display:block!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').querySelector('thead tr');c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<!-- ============ SIGN-IN ============ -->
+<div class="gate" id="gate" hidden>
+ <section class="side">
+  <div><div class="brand"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></span>Site Progress</div>
+   <h2 class="pname">Residential scheme</h2><p>Daily reporting, progress mapping, S-curves and project reports — live for the whole project team.</p></div>
+  <svg class="plan" id="plan" viewBox="0 0 560 300" role="img" aria-label="Illustration of a progress mapping sheet"></svg>
+  <div class="key"><span><i style="background:#22c55e"></i>Completed</span><span><i style="background:#facc15"></i>In progress</span><span><i style="background:#38bdf8"></i>Planned next week</span><span><i style="background:#fff"></i>Not started</span></div>
+ </section>
+ <main>
+  <form id="loginF" novalidate>
+   <h1>Sign in</h1>
+   <p class="muted" style="margin:6px 0 0">Enter the username and password your project admin gave you.</p>
+   <div class="demo" id="demoNote" hidden><b>Demo mode</b> — not connected to a database yet; changes stay in this browser. Try username <b>admin</b>, <b>pm</b> or <b>viewer</b> with password <b>demo1234</b>.</div>
+   <label for="lU">Username</label><input type="text" id="lU" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+   <label for="lP">Password</label><div class="pw"><input type="password" id="lP" autocomplete="current-password"><button type="button" id="lShow" aria-label="Show password">Show</button></div>
+   <label class="rem" style="margin-top:14px"><input type="checkbox" id="lShared"> Shared computer — don't keep me signed in</label>
+   <button class="pri big" id="lGo" type="submit">Sign in</button>
+   <p class="err" id="lErr" role="alert"></p>
+   <p class="small muted" style="margin:4px 0 0">Forgotten your password? Ask your project admin to reset it.</p>
+  </form>
+ </main>
+</div>
+
+<div class="gate" id="pending" hidden>
+ <section class="side"><div><div class="brand"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></span>Site Progress</div><h2 class="pname">Residential scheme</h2><p>Daily reporting, progress mapping, S-curves and project reports.</p></div></section>
+ <main>
+  <div class="box" id="setupBox" hidden><form id="setupF" novalidate><div class="shield"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M22 11h-6"/></svg></div>
+   <h1>Create the admin account</h1><p class="muted">First-time set-up. This account adds the team and sets up the project. You only do this once.</p>
+   <label for="aN">Your name</label><input type="text" id="aN" autocomplete="name">
+   <label for="aU">Username</label><input type="text" id="aU" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. mohamed">
+   <label for="aP">Password</label><input type="password" id="aP" autocomplete="new-password" placeholder="At least 8 characters">
+   <label for="aP2">Confirm password</label><input type="password" id="aP2" autocomplete="new-password">
+   <button class="pri big" id="aGo" type="submit">Create admin account</button><p class="err" id="aErr" role="alert"></p></form></div>
+  <div class="box" id="newPwBox" hidden><form id="newPwF" novalidate><div class="shield"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+   <h1>Choose your password</h1><p class="muted">You signed in with a temporary password. Choose your own — only you will know it.</p>
+   <input type="text" autocomplete="username" id="npU" hidden>
+   <label for="npP">New password</label><input type="password" id="npP" autocomplete="new-password" placeholder="At least 8 characters">
+   <label for="npP2">Confirm new password</label><input type="password" id="npP2" autocomplete="new-password">
+   <button class="pri big" id="npGo" type="submit">Save and continue</button><p class="err" id="npErr" role="alert"></p>
+   <button type="button" class="linkish" id="npOut">Sign out</button></form></div>
+  <div class="box" id="noAccBox" hidden><h1>No access</h1><p>This account doesn't have access to the tracker any more. Ask your project admin for a new username and password.</p><button id="noAccOut">Back to sign in</button></div>
+ </main>
+</div>
+
+<div id="boot" class="boot"><div style="text-align:center"><div class="spin"></div><div id="bootMsg">Loading…</div></div></div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="shell" hidden>
+ <nav class="nav" aria-label="Main">
+  <div class="brand"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></span><span class="t">Site Progress<span class="proj" id="navProj" style="display:block"></span></span></div>
+  <a href="#dashboard" data-v="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+  <a href="#map" data-v="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Progress map</a>
+  <a href="#scurves" data-v="scurves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M6 17c4 0 5-2 7-6s3-6 7-6"/></svg>S-curves</a>
+  <a href="#reports" data-v="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Reports</a>
+  <a href="#daily" data-v="daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3v3H8z"/></svg>Daily report</a>
+  <a href="#register" data-v="register"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Unit register</a>
+  <a href="#team" data-v="team" id="teamTab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5"/></svg>Team &amp; setup</a>
+  <div class="sp"></div>
+  <div class="me"><div class="row1"><span class="av" id="meAv"></span><div><b id="meName"></b><small id="meRole"></small><button type="button" class="mfa" id="mePw" style="color:#93c5fd">Change password</button></div></div><button id="logout">Log out</button></div>
+ </nav>
+
+ <div>
+  <header class="topbar">
+   <div class="ttl"><h1 id="pageTitle">Dashboard</h1><p id="pageSub"></p></div>
+   <div class="bar tools" id="kTools"><label for="kAct" class="small muted">Report on</label><select id="kAct"></select><select id="kPh" aria-label="Phase"><option value="">All phases</option><option value="0">Phase 1</option><option value="1">Phase 2</option><option value="2">Phase 3</option><option value="3">Phase 4</option></select></div>
+   <span class="datechip" id="asAt"></span><span class="live" id="live"><i></i><span>Live</span></span>
+  </header>
+
+  <main class="content">
+   <!-- DASHBOARD -->
+   <section class="view" id="v-dashboard">
+    <div class="grid g-kpi" id="kpis"></div>
+    <div class="grid g-21 mt">
+     <div class="card"><div class="ch"><div><h2>Project S-curve</h2><p>Earned progress across all 500 homes, weighted by activity duration</p></div><div class="lgd"><span><i class="ln" style="border-color:#94a3b8;border-top-style:dashed"></i>Planned</span><span><i class="ln" style="border-color:var(--pri)"></i>Actual</span><span><i class="ln" style="border-color:var(--org);border-top-style:dotted"></i>Forecast</span></div></div><div class="cv"><canvas id="cDashCurve"></canvas></div></div>
+     <div class="card"><div class="ch"><div><h2>Programme status</h2><p>Homes against their planned position today</p></div></div><div class="pie"><div class="cv"><canvas id="cPieStatus"></canvas><div class="ctr"><div><b id="pieStatusTot"></b><span>homes</span></div></div></div><ul class="pl-list" id="pieStatusL"></ul></div></div>
+    </div>
+    <div class="grid g-21 mt">
+     <div class="card"><div class="ch"><div><h2>Activity progress</h2><p>Share of homes complete for each activity — planned by today against actual</p></div><div class="lgd"><span><i class="sw" style="background:#cbd5e1"></i>Planned</span><span><i class="sw" style="background:var(--pri)"></i>Actual</span></div></div><div class="cv" style="height:640px"><canvas id="cActBars"></canvas></div></div>
+     <div class="card"><div class="ch"><div><h2 id="pieActTitle">Activity status</h2><p id="pieActSub"></p></div></div><div class="pie"><div class="cv"><canvas id="cPieAct"></canvas><div class="ctr"><div><b id="pieActPct"></b><span>complete</span></div></div></div><ul class="pl-list" id="pieActL"></ul></div>
+      <h3 style="margin:20px 0 6px">Homes by phase</h3><div class="pie"><div class="cv"><canvas id="cPiePhase"></canvas><div class="ctr"><div><b id="piePhTot"></b><span>handed over</span></div></div></div><ul class="pl-list" id="piePhaseL"></ul></div></div>
+    </div>
+    <div class="grid g-21 mt">
+     <div class="card"><div class="ch"><div><h2>Phase progress</h2><p>Bar = earned progress · black tick = planned position today</p></div></div><div class="grid g-4" id="phaseCards"></div></div>
+     <div class="card"><div class="ch"><div><h2>Live updates</h2><p>Latest changes by the project team</p></div></div><ul class="feed" id="feed"></ul></div>
+    </div>
+   </section>
+
+   <!-- MAP -->
+   <section class="view" id="v-map">
+    <div class="g-map">
+     <div class="card">
+      <div class="ch"><div><h2 id="mapTitle">Progress map</h2><p id="mapHint"></p></div>
+       <div class="bar"><div class="seg" role="group" aria-label="Colour homes by"><button data-c="activity" aria-pressed="true">Activity</button><button data-c="stage">Stage</button><button data-c="status">Programme</button><button data-c="phase">Phase</button></div></div></div>
+      <div class="bar" style="margin-bottom:12px"><select id="actSel" aria-label="Activity to map"></select><select id="phaseSel" aria-label="Zoom to phase"><option value="">All phases</option><option value="0">Phase 1</option><option value="1">Phase 2</option><option value="2">Phase 3</option><option value="3">Phase 4</option></select><input type="search" id="find" placeholder="Find plot, street or house type" aria-label="Find plot or street" style="flex:1;min-width:180px"></div>
+      <div class="mapwrap"><svg id="map" viewBox="0 0 1000 690" role="img" aria-label="Site layout with every home coloured by progress"></svg><div class="tip" id="tip"></div></div>
+      <div class="legend" id="legend"></div>
+     </div>
+     <aside class="card" id="panel"></aside>
+    </div>
+    <div class="card mt"><div class="ch"><div><h2>Activity summary <span class="muted" id="sumScope" style="font-weight:500"></span></h2><p>One line per mapping sheet. Tap an activity to put it on the map.</p></div><div class="lgd"><span><i class="sw" style="background:var(--ac)"></i>Completed</span><span><i class="sw" style="background:var(--ai)"></i>In progress</span><span><i class="sw" style="background:var(--an)"></i>Planned next week</span><span><i class="sw" style="background:#fff"></i>Not started</span></div></div><div class="tbl"><table id="actTbl"></table></div></div>
+   </section>
+
+   <!-- S-CURVES -->
+   <section class="view" id="v-scurves">
+    <div class="card"><div class="ch"><div><h2>Earned progress S-curve</h2><p>Cumulative weighted progress, week by week</p></div><div class="lgd"><span><i class="ln" style="border-color:#94a3b8;border-top-style:dashed"></i>Planned</span><span><i class="ln" style="border-color:var(--pri)"></i>Actual</span><span><i class="ln" style="border-color:var(--org);border-top-style:dotted"></i>Forecast</span></div></div><div class="cv" style="height:380px"><canvas id="cCurve"></canvas></div></div>
+    <div class="grid g-2 mt">
+     <div class="card"><div class="ch"><div><h2>Handovers S-curve</h2><p>Cumulative homes handed over</p></div></div><div class="cv md"><canvas id="cHandCurve"></canvas></div></div>
+     <div class="card"><div class="ch"><div><h2>Weekly handovers</h2><p>Homes per week — last 12 weeks actual, next 8 weeks forecast</p></div></div><div class="cv md"><canvas id="cHandWeekly"></canvas></div></div>
+    </div>
+    <div class="card mt"><div class="ch"><div><h2>Activity S-curve</h2><p>Cumulative homes complete for one activity</p></div><select id="scAct" aria-label="Activity"></select></div><div class="cv md"><canvas id="cActCurve"></canvas></div></div>
+    <div class="card mt"><div class="ch"><div><h2>Phase S-curves</h2><p>Earned progress per phase — planned (dashed) against actual and forecast</p></div></div><div class="grid g-2" id="phaseCurves"></div></div>
+   </section>
+
+   <!-- REPORTS -->
+   <section class="view" id="v-reports">
+    <div class="rtabs noprint" id="rtabs"></div>
+    <div class="card" id="report"></div>
+   </section>
+
+   <!-- DAILY -->
+   <section class="view" id="v-daily"><div class="card">
+    <div class="rhead"><div><h2 style="font-size:22px" id="dTitle"></h2><div class="meta" id="dMeta"></div></div><div class="bar noprint"><button id="dPrev">‹ Prev</button><input type="date" id="dDate" aria-label="Report date"><button id="dNext">Next ›</button><button id="dToday">Today</button><button id="dCopy">Copy</button><button id="dPrint" class="pri">Print / PDF</button></div></div>
+    <div id="daily"></div><div id="dailyForm"></div>
+   </div></section>
+
+   <!-- REGISTER -->
+   <section class="view" id="v-register"><div class="card">
+    <div class="ch"><div><h2>Unit register</h2><p id="rcount"></p></div><div class="bar"><input type="search" id="rq" placeholder="Search plot, street, type" aria-label="Search units"><select id="rph" aria-label="Phase"><option value="">All phases</option><option value="0">Phase 1</option><option value="1">Phase 2</option><option value="2">Phase 3</option><option value="3">Phase 4</option></select><select id="rst" aria-label="Programme status"><option value="">Any status</option><option value="late">Behind</option><option value="risk">At risk</option><option value="ok">On track</option><option value="done">Handed over</option><option value="nd">Not yet due</option></select><select id="rsg" aria-label="Last activity"></select><button id="exp">Export CSV</button></div></div>
+    <div class="tbl" style="max-height:70vh"><table class="stack" id="reg"></table></div>
+    <details class="editOnly" id="bulkBox"><summary>Bulk update from CSV</summary>
+     <p class="small">Columns (header row required): <code>plot,stage,date,note</code>. <b>stage</b> is the last activity completed, 0–<span class="nN"></span>: <span id="stList"></span>. <b>date</b> (YYYY-MM-DD) is used for any newly completed activities.</p>
+     <div class="bar"><input type="file" id="csvFile" accept=".csv,text/csv" aria-label="CSV file"><button id="csvApply" class="pri">Apply pasted CSV</button></div>
+     <textarea id="csvText" placeholder="…or paste CSV rows here" aria-label="Paste CSV" style="margin-top:8px"></textarea><p class="small muted" id="csvMsg"></p>
+    </details>
+   </div></section>
+
+   <!-- TEAM -->
+   <section class="view" id="v-team">
+    <div class="card"><div class="ch"><div><h2>Add a person</h2><p>Choose a username and a temporary password, then send both to the person. They'll pick their own password the first time they sign in.</p></div></div>
+     <form id="addF" class="form2" novalidate><label>Name<input type="text" id="nuN" placeholder="e.g. John Murphy"></label><label>Username<input type="text" id="nuU" autocapitalize="none" spellcheck="false" placeholder="e.g. jmurphy"></label><label>Role<select id="nuR"><option value="pm">Project manager (can update)</option><option value="viewer">Viewer (read only)</option><option value="admin">Admin</option></select></label><label>Temporary password<span class="bar" style="flex-wrap:nowrap"><input type="text" id="nuP" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button type="button" id="nuGen" title="Make a new password" aria-label="Make a new password">↻</button></span></label></form>
+     <div class="bar" style="margin-top:12px"><button class="pri" id="nuGo">Add person</button><span class="small muted" id="nuMsg"></span></div>
+     <div id="cred" class="credbox" hidden></div></div>
+    <div class="card mt"><div class="ch"><div><h2>Team</h2><p>Change a role at any time — their screen updates straight away. Reset a forgotten password, or remove someone who has left.</p></div></div><div class="tbl"><table class="stack" id="teamTbl"></table></div></div>
+    <div class="grid g-2 mt">
+     <div class="card"><h2>Project details</h2><div class="form2" style="margin-top:12px"><label>Project name<input type="text" id="mName"></label><label>Project number<input type="text" id="mNum"></label><label>Prepared by<input type="text" id="mBy"></label></div><button class="pri" id="mSave" style="margin-top:12px">Save details</button></div>
+     <div class="card"><h2>Homes and programme</h2><p class="small muted" style="margin:6px 0 12px">Creates the 500 homes with their planned programme. Choose a blank programme for real use, or sample progress to try things out. <b>This replaces all homes and their progress.</b></p>
+      <div class="form2"><label>Phase 1 start<input type="date" id="st0"></label><label>Phase 2 start<input type="date" id="st1"></label><label>Phase 3 start<input type="date" id="st2"></label><label>Phase 4 start<input type="date" id="st3"></label></div>
+      <div class="bar" style="margin-top:12px"><select id="seedKind" aria-label="What to create"><option value="blank">Blank programme (no progress yet)</option><option value="sample">Sample progress (for testing)</option></select><input type="text" id="seedConfirm" placeholder="Type REPLACE to confirm" aria-label="Type REPLACE to confirm"><button id="seedGo" class="pri">Create homes</button></div><p class="small muted" id="seedMsg"></p></div>
+    </div>
+   </section>
+  </main>
+ </div>
+</div>
+
+<div class="overlay" id="pwDlg"><div class="card" style="width:min(440px,100%)"><form id="pwF" novalidate><h2>Change password</h2><input type="text" autocomplete="username" id="pwU" hidden>
+ <div class="form2" style="grid-template-columns:1fr;margin-top:12px"><label>Current password<input type="password" id="pwC" autocomplete="current-password"></label><label>New password<input type="password" id="pwN" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm new password<input type="password" id="pwN2" autocomplete="new-password"></label></div>
+ <div class="bar" style="margin-top:14px"><button class="pri" type="submit" id="pwGo">Save new password</button><button type="button" id="pwX">Cancel</button></div><p class="err" id="pwErr" role="alert"></p></form></div></div>
+<div class="overlay" id="ov"><div class="card"><div class="ch"><h2 id="ovT">Export</h2><div class="bar"><button id="ovCopy" class="pri">Copy</button><button id="ovX">Close</button></div></div><textarea id="ovTxt" readonly></textarea></div></div>
+
+<script>
+{
+/* ================= helpers ================= */
+const DAY=864e5,dn=(y,m,d)=>Date.UTC(y,m-1,d)/DAY,now=new Date();
+const TODAY=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/DAY;
+const dow=n=>new Date(n*DAY).getUTCDay(),isWD=n=>{const w=dow(n);return w>0&&w<6};
+const addWD=(n,k)=>{while(k>0){n++;if(isWD(n))k--}return n};
+const fmt=(n,y=true)=>n==null?'—':new Date(n*DAY).toLocaleDateString('en-IE',{day:'numeric',month:'short',...(y?{year:'numeric'}:{}),timeZone:'UTC'});
+const fmtL=n=>new Date(n*DAY).toLocaleDateString('en-IE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const fmtM=n=>new Date(n*DAY).toLocaleDateString('en-IE',{month:'short',year:'2-digit',timeZone:'UTC'});
+const iso=n=>new Date(n*DAY).toISOString().slice(0,10);
+const fromIso=s=>{const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s||'').trim());return m?dn(+m[1],+m[2],+m[3]):null};
+const monday=n=>n-((dow(n)+6)%7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=x=>(x*100).toFixed(1)+'%',pc0=(a,b)=>b?Math.round(a/b*100)+'%':'—',pad=n=>String(n).padStart(3,'0'),$=id=>document.getElementById(id);
+const sgn=v=>(v>0?'+':'')+v;
+const ago=ms=>{const s=(Date.now()-ms)/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':new Date(ms).toLocaleDateString('en-IE',{day:'numeric',month:'short'})+' '+new Date(ms).toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit'})};
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let toastT;function toast(msg,bad){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;t.classList.toggle('bad',!!bad);t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4200)}
+const initials=n=>String(n||'?').split(/[\s.@]+/).filter(Boolean).slice(0,2).map(s=>s[0].toUpperCase()).join('');
+const AVC=['#2563eb','#7c3aed','#0ea5e9','#16a34a','#f97316','#e11d48','#0d9488'];const avc=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return AVC[Math.abs(h)%AVC.length]};
+const ICON={home:'<path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/>',cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',check:'<path d="M20 6 9 17l-5-5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',week:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',key:'<path d="M5 12h14M12 5l7 7-7 7"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'};
+const svgI=(k,c)=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c||'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+
+/* ================= programme model ================= */
+const STAGES=['Not started','Foundations','Substructure & slab','Superstructure (blockwork)','Roof & weathertight','M&E first fix','External plastering','Skimming','Tile & grouting','Kitchen cabinets','Plumbing & sanitaryware','Joinery & ironmongery','Decorations (painting)','Snagging & handover'];
+const N=STAGES.length-1,DUR=[10,8,18,10,8,8,6,5,4,4,5,7,6],TOT=DUR.reduce((a,b)=>a+b,0);
+const CW=[0];DUR.forEach((d,i)=>CW.push(CW[i]+d/TOT));
+{let css='';for(let k=1;k<=N;k++){const p=Math.round((k-1)/(N-1)*100);css+=`.s${k}{fill:color-mix(in oklab,#bfdbfe,#1e3a8a ${p}%)}`}const el=document.createElement('style');el.textContent=css;document.head.appendChild(el)}
+const stageCol=k=>k===0?'#e2e8f0':`color-mix(in oklab,#bfdbfe,#1e3a8a ${Math.round((k-1)/(N-1)*100)}%)`;
+const ROLE={admin:'Admin',pm:'Project manager',viewer:'Viewer',pending:'Awaiting approval'};
+const STREETS=[['Hazel Avenue','Hazel Close','Hazel Way'],['Rowan Drive','Rowan Close','Rowan Walk'],['Alder Grove','Alder Close','Alder Lane'],['Birch Road','Birch Close','Birch Rise']];
+const TYPES=['4-bed detached','3-bed semi-detached','3-bed semi-detached','2-bed terrace','3-bed terrace'];
+const htOf=(r,c)=>{const e=c%5===0||c%5===4;return r===0?(c%2?'HT-D1a':'HT-D1'):r<3?(e?'HT-C2':c%2?'HT-C1a':'HT-C1'):r===3?(e?'HT-A3':c%2?'HT-A1a':'HT-A1'):(e?'HT-B3':'HT-B2')};
+const PZ=[[20,30],[520,30],[20,370],[520,370]],ROWY=[42,64,112,134,182];
+const SAMPLE_STARTS=[dn(2025,3,3),dn(2025,8,4),dn(2026,1,12),dn(2026,6,1)];
+const TRADES=['Groundworkers','Blocklayers','Roofers & carpenters','Electricians','Plumbers','Plasterers','Tilers','Kitchen fitters','Joiners','Painters & decorators','Snagging & inspection','General operatives','Plant operators','Site management & engineers'];
+const TRADE_BY_STAGE=[0,0,1,2,3,5,5,6,7,4,8,9,10],TRADE_W=[.6,.6,1.3,.8,.7,.8,.6,.5,.5,.5,.6,.7,.3];
+const ISSUE_TYPES=['RFI','NCR','H&S','Snag','Delivery','BCAR inspection','Other'];
+const WEATHER=['Dry, bright','Dry, overcast','Light showers','Heavy showers','Persistent rain','Strong winds','Frost / ice','Snow'];
+const COL={ok:'#16a34a',risk:'#f59e0b',late:'#e11d48',done:'#2563eb',nd:'#cbd5e1',ac:'#22c55e',ai:'#facc15',an:'#38bdf8',ax:'#e2e8f0',ph:['#4f46e5','#0ea5e9','#f59e0b','#10b981'],pl:'#94a3b8',act:'#2563eb',fc:'#f97316'};
+const TRADE_COL=['#2563eb','#7c3aed','#0ea5e9','#f59e0b','#10b981','#e11d48','#14b8a6','#f97316','#8b5cf6','#84cc16','#06b6d4','#64748b','#a16207','#334155'];
+
+function generate(kind,starts){
+ const R=rng(5002),docs=[],PH_SLOW=[1.0,1.04,1.13,1.07];
+ for(let p=0;p<4;p++){
+  const bf=[];for(let b=0;b<25;b++){let f=PH_SLOW[p]*(0.94+R()*0.22);if(R()<0.13)f+=0.22+R()*0.2;bf.push(f)}
+  for(let r=0;r<5;r++)for(let c=0;c<25;c++){
+   const blk=r*5+Math.floor(c/5),f=bf[blk]*(0.97+R()*0.06),ps=addWD(starts[p]-1,1+blk*5),as=addWD(ps,Math.floor(R()*5)+(f>1.25?4:0));
+   const pd=[],ad=[];let cp=0,ca=0;for(let k=0;k<N;k++){cp+=DUR[k];ca+=DUR[k]*f;pd.push(addWD(ps,cp));ad.push(addWD(as,Math.round(ca)))}
+   const si=r===0?0:r<3?1:2,no=r===0?c+1:(r===1||r===3)?c*2+1:c*2+2,plot=p*125+r*25+c+1;
+   docs.push({plot,ph:p,street:STREETS[p][si],no,ht:htOf(r,c),type:TYPES[r],start:iso(ps),planned:pd.map(iso),
+    done:kind==='sample'?ad.filter(d=>d<=TODAY).map(iso):[],started:kind==='sample'&&as<=TODAY?iso(as):null,note:'',updatedBy:''});
+  }
+ }
+ return docs;
+}
+function sampleDaily(units){
+ const R=rng(77),out={},ISS=[['RFI','Clarification on drainage invert levels at rear'],['RFI','Window opening size differs from revision C drawing'],['NCR','Cavity tray omitted over lintel; remedial works instructed'],['NCR','Blockwork out of plumb on gable; section to be rebuilt'],['H&S','Scaffold inspection tag out of date; re-inspected same day'],['H&S','Housekeeping on access route; cleared'],['Snag','Door ironmongery missing to en-suite'],['Snag','Paint touch-ups required to landing'],['Delivery','Roof trusses delivered short; balance due Friday'],['BCAR inspection','Ancillary certifier inspection completed']];
+ const U2=units.map(u=>({s:fromIso(u.started),d:u.done.map(fromIso)}));
+ for(let D=TODAY-90;D<=TODAY;D++){if(!isWD(D))continue;const lab={};let act=0,plots=[];
+  U2.forEach((u,i)=>{if(u.s==null||u.s>D)return;let st=0;for(const x of u.d)if(x<=D)st++;if(st>=N)return;act++;plots.push(units[i].plot);const t=TRADES[TRADE_BY_STAGE[st]];lab[t]=(lab[t]||0)+TRADE_W[st]});
+  if(!act)continue;Object.keys(lab).forEach(t=>lab[t]=Math.max(1,Math.round(lab[t]*(0.85+R()*0.3))));
+  lab['General operatives']=10+Math.round(act/25);lab['Plant operators']=4+Math.round(R()*2);lab['Site management & engineers']=9;
+  const w=WEATHER[Math.floor(R()*6)],m=new Date(D*DAY).getUTCMonth(),issues=[];const n=Math.floor(R()*4);
+  for(let j=0;j<n;j++){const x=ISS[Math.floor(R()*ISS.length)];issues.push({type:x[0],plot:pad(plots[Math.floor(R()*plots.length)]),detail:x[1],status:D<TODAY-5||R()<.4?'Closed':'Open'})}
+  out[iso(D)]={weather:w,temp:[8,8,10,12,15,18,19,19,17,14,10,8][m]+Math.round(R()*4-2),lost:w==='Persistent rain'?2.5:w==='Heavy showers'?1:'',labour:lab,issues,notes:'',by:'Site PM',at:Date.now()-(TODAY-D)*DAY};
+ }
+ return out;
+}
+
+/* ================= data layer: DEMO (this browser only) ================= */
+function demoLayer(){
+ const K='hpt.demo.v4',L={mode:'demo',user:null},subs={units:[],log:[],meta:[],users:[],daily:[],range:[]};
+ const load=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}};
+ let data=load();
+ if(!data){const units=generate('sample',SAMPLE_STARTS);data={units,log:[],daily:sampleDaily(units),meta:{name:'',number:'',preparedBy:'Mohamed Althaf · Planning'},
+  users:[{uid:'u1',username:'admin',pw:'demo1234',name:'Mohamed Althaf',role:'admin'},{uid:'u2',username:'pm',pw:'demo1234',name:'Site PM',role:'pm'},{uid:'u3',username:'viewer',pw:'demo1234',name:'Client viewer',role:'viewer'}]}}
+ const bc='BroadcastChannel' in window?new BroadcastChannel('hpt-demo'):null;
+ const pub=()=>data.users.filter(u=>u.role!=='removed').map(({pw,...u})=>u);
+ const rangeOf=(a,b)=>Object.fromEntries(Object.entries(data.daily).filter(([k])=>k>=a&&k<=b));
+ const emit=()=>{subs.units.forEach(f=>f(data.units));subs.log.forEach(f=>f(data.log.slice(-40).reverse()));subs.meta.forEach(f=>f(data.meta));subs.users.forEach(f=>f(pub()));subs.daily.forEach(([d,f])=>f(data.daily[d]||null));subs.range.forEach(([a,b,f])=>f(rangeOf(a,b)))};
+ const save=()=>{try{localStorage.setItem(K,JSON.stringify(data))}catch(e){}emit();bc&&bc.postMessage(1)};
+ if(bc)bc.onmessage=()=>{data=load()||data;emit();if(L.user){const me=data.users.find(u=>u.uid===L.user.uid);if(!me||me.role!==L.user.role)location.reload()}};
+ const log=e=>{data.log.push({...e,id:Date.now()+'-'+Math.random().toString(36).slice(2,7),by:L.user.name,at:Date.now()});if(data.log.length>300)data.log=data.log.slice(-300)};
+ const unit=p=>data.units.find(u=>u.plot===p),err=c=>Object.assign(new Error(c),{code:c});
+ const asUser=u=>({uid:u.uid,username:u.username,name:u.name,role:u.role,mustChange:!!u.mustChange});
+ let authCb;
+ L.setupNeeded=async()=>false;
+ L.onAuth=cb=>{authCb=cb;let id=null;try{id=sessionStorage.getItem('hpt.demo.uid')||localStorage.getItem('hpt.demo.uid')}catch(e){}const u=id&&data.users.find(x=>x.uid===id);L.user=u?(['admin','pm','viewer'].includes(u.role)?asUser(u):{uid:u.uid,role:'removed'}):null;cb(L.user)};
+ L.signIn=async(username,pw,shared)=>{const u=data.users.find(x=>x.username===username&&x.role!=='removed');if(!u||u.pw!==pw)throw err('auth/invalid-credential');L.user=asUser(u);try{(shared?sessionStorage:localStorage).setItem('hpt.demo.uid',u.uid)}catch(e){}authCb(L.user)};
+ L.signOut=async()=>{try{sessionStorage.removeItem('hpt.demo.uid');localStorage.removeItem('hpt.demo.uid')}catch(e){}};
+ L.addUser=async({name,username,role,password})=>{if(data.users.some(x=>x.username===username&&x.role!=='removed'))throw err('username-taken');data.users.push({uid:'u'+Date.now(),username,name,role,pw:password,mustChange:true});save()};
+ L.resetPassword=async(u,password)=>{const x=data.users.find(y=>y.uid===u.uid);x.pw=password;x.mustChange=true;save()};
+ L.removeUser=async u=>{const x=data.users.find(y=>y.uid===u.uid);x.role='removed';save()};
+ L.setNewPassword=async pw=>{const x=data.users.find(y=>y.uid===L.user.uid);x.pw=pw;x.mustChange=false;L.user.mustChange=false;save()};
+ L.changePassword=async(cur,pw)=>{const x=data.users.find(y=>y.uid===L.user.uid);if(x.pw!==cur)throw err('auth/invalid-credential');x.pw=pw;x.mustChange=false;save()};
+ L.onUnits=cb=>{subs.units.push(cb);cb(data.units)};
+ L.onLog=cb=>{subs.log.push(cb);cb(data.log.slice(-40).reverse())};
+ L.onMeta=cb=>{subs.meta.push(cb);cb(data.meta)};
+ L.onUsers=cb=>{subs.users.push(cb);cb(pub())};
+ L.onDaily=(d,cb)=>{const e=[d,cb];subs.daily.push(e);cb(data.daily[d]||null);return()=>{const i=subs.daily.indexOf(e);if(i>=0)subs.daily.splice(i,1)}};
+ L.onDailyRange=(a,b,cb)=>{subs.range.push([a,b,cb]);cb(rangeOf(a,b))};
+ L.start=async(p,date)=>{const u=unit(p);u.started=date;u.updatedBy=L.user.name;log({plot:p,action:'start',stage:0,date});save()};
+ L.signOff=async(p,date)=>{const u=unit(p);if(u.done.length>=N)return;u.done.push(date);if(!u.started)u.started=date;u.updatedBy=L.user.name;log({plot:p,action:'signoff',stage:u.done.length,date});save()};
+ L.undo=async p=>{const u=unit(p);if(u.done.length){const k=u.done.length;u.done.pop();log({plot:p,action:'undo',stage:k})}else if(u.started){u.started=null;log({plot:p,action:'undo',stage:0})}u.updatedBy=L.user.name;save()};
+ L.note=async(p,text)=>{const u=unit(p);u.note=text;u.updatedBy=L.user.name;log({plot:p,action:'note'});save()};
+ L.bulk=async changes=>{changes.forEach(c=>{const u=unit(c.plot);Object.assign(u,c.data);u.updatedBy=L.user.name});log({action:'bulk',count:changes.length});save()};
+ L.saveDaily=async(d,v)=>{data.daily[d]={...v,by:L.user.name,at:Date.now()};log({action:'daily',date:d});save()};
+ L.saveMeta=async m=>{data.meta={...data.meta,...m};save()};
+ L.setUser=async(uid,v)=>{const u=data.users.find(x=>x.uid===uid);Object.assign(u,v);save()};
+ L.seed=async docs=>{data.units=docs;data.log=[];data.daily=docs.some(d=>d.done.length)?sampleDaily(docs):{};log({action:'seed',count:docs.length});save()};
+ return L;
+}
+
+/* ================= data layer: FIREBASE (shared, live) ================= */
+async function firebaseLayer(){
+ const B='https://www.gstatic.com/firebasejs/10.12.2/';
+ const [FA,A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+ const app=FA.initializeApp(FIREBASE_CONFIG),auth=A.getAuth(app),db=F.getFirestore(app),TS=()=>F.serverTimestamp();
+ const L={mode:'live',user:null},col=n=>F.collection(db,n),dref=(n,id)=>F.doc(db,n,id),U_=p=>dref('units',pad(p)),logRef=()=>F.doc(col('log'));
+ const logData=e=>({...e,by:L.user.name,uid:L.user.uid,at:TS()});
+ const fail=e=>{console.error(e);L.onError&&L.onError(e)};
+ const tsMs=x=>x&&x.toMillis?x.toMillis():null;
+ const err=c=>Object.assign(new Error(c),{code:c});
+ const domain=FIREBASE_CONFIG.authDomain||(FIREBASE_CONFIG.projectId+'.firebaseapp.com');
+ const emailFor=(username,tag)=>`${username}${tag?'.'+tag:''}@${domain}`;
+ let helper=null;const helperAuth=()=>helper||(helper=A.initializeAuth(FA.initializeApp(FIREBASE_CONFIG,'helper'),{persistence:A.inMemoryPersistence}));
+ /* --- sign-in with username + password --- */
+ L.setupNeeded=async()=>{try{return!(await F.getDoc(dref('meta','setup'))).exists()}catch(e){return false}};
+ L.createAdmin=async({name,username,password})=>{const email=emailFor(username);L.settingUp=true;
+  const c=await A.createUserWithEmailAndPassword(auth,email,password);const b=F.writeBatch(db);
+  b.set(dref('users',c.user.uid),{username,name,role:'admin',email,mustChange:false,created:TS()});b.set(dref('usernames',username),{email,uid:c.user.uid});b.set(dref('meta','setup'),{at:TS(),by:username});
+  await b.commit()};
+ L.onAuth=cb=>A.onAuthStateChanged(auth,async u=>{
+  if(L.settingUp)return;
+  if(!u){L.user=null;return cb(null)}
+  let s=null;try{s=await F.getDoc(dref('users',u.uid))}catch(e){}
+  if(!s||!s.exists()||!['admin','pm','viewer'].includes(s.data().role)){L.user={uid:u.uid,role:'removed'};return cb(L.user)}
+  const d=s.data();L.user={uid:u.uid,email:u.email,username:d.username,name:d.name||d.username,role:d.role,mustChange:!!d.mustChange};
+  cb(L.user);
+  F.onSnapshot(dref('users',u.uid),x=>{const r=x.exists()?x.data().role:'removed';if(r!==L.user.role)location.reload()},()=>{});
+ });
+ L.signIn=async(username,pw,shared)=>{await A.setPersistence(auth,shared?A.browserSessionPersistence:A.browserLocalPersistence);
+  let s;try{s=await F.getDoc(dref('usernames',username))}catch(e){throw/permission/.test(e.code||'')?err('auth/invalid-credential'):e}
+  if(!s.exists())throw err('auth/invalid-credential');await A.signInWithEmailAndPassword(auth,s.data().email,pw)};
+ L.signOut=()=>A.signOut(auth);
+ const makeAccount=async({name,username,role,password},tag)=>{const h=helperAuth(),email=emailFor(username,tag);
+  const c=await A.createUserWithEmailAndPassword(h,email,password);await A.signOut(h);const b=F.writeBatch(db);
+  b.set(dref('users',c.user.uid),{username,name,role,email,mustChange:true,created:TS(),by:L.user.name});b.set(dref('usernames',username),{email,uid:c.user.uid});return b};
+ L.addUser=async p=>{const ex=await F.getDoc(dref('usernames',p.username));if(ex.exists())throw err('username-taken');
+  let b;try{b=await makeAccount(p,'')}catch(e){if(e.code==='auth/email-already-in-use')b=await makeAccount(p,Date.now().toString(36));else throw e}await b.commit()};
+ L.resetPassword=async(u,password)=>{const b=await makeAccount({name:u.name,username:u.username,role:u.role,password},Date.now().toString(36));b.update(dref('users',u.uid),{role:'removed'});await b.commit()};
+ L.removeUser=async u=>{const b=F.writeBatch(db);b.update(dref('users',u.uid),{role:'removed'});b.delete(dref('usernames',u.username));await b.commit()};
+ L.setNewPassword=async pw=>{await A.updatePassword(auth.currentUser,pw);await F.updateDoc(dref('users',auth.currentUser.uid),{mustChange:false});L.user.mustChange=false};
+ L.changePassword=async(cur,pw)=>{const u=auth.currentUser;await A.reauthenticateWithCredential(u,A.EmailAuthProvider.credential(u.email,cur));await A.updatePassword(u,pw);F.updateDoc(dref('users',u.uid),{mustChange:false}).catch(()=>{})};
+ /* --- data --- */
+ L.onUnits=cb=>F.onSnapshot(col('units'),s=>cb(s.docs.map(d=>d.data())),fail);
+ L.onLog=cb=>F.onSnapshot(F.query(col('log'),F.orderBy('at','desc'),F.limit(40)),s=>cb(s.docs.map(d=>{const x=d.data({serverTimestamps:'estimate'});return{...x,id:d.id,at:tsMs(x.at)||Date.now()}})),fail);
+ L.onMeta=cb=>F.onSnapshot(dref('meta','project'),s=>cb(s.exists()?s.data():{}),fail);
+ L.onUsers=cb=>F.onSnapshot(col('users'),s=>cb(s.docs.map(d=>({uid:d.id,...d.data()}))),fail);
+ L.onDaily=(d,cb)=>F.onSnapshot(dref('daily',d),s=>{const x=s.exists()?s.data({serverTimestamps:'estimate'}):null;cb(x&&{...x,at:tsMs(x.at)})},fail);
+ L.onDailyRange=(a,b,cb)=>F.onSnapshot(F.query(col('daily'),F.orderBy(F.documentId()),F.startAt(a),F.endAt(b)),s=>{const o={};s.docs.forEach(d=>{const x=d.data({serverTimestamps:'estimate'});o[d.id]={...x,at:tsMs(x.at)}});cb(o)},fail);
+ const tx=(p,fn)=>F.runTransaction(db,async t=>{const r=U_(p),s=await t.get(r);if(!s.exists())throw new Error('Plot '+p+' not found');const out=fn(s.data());if(!out)return;t.update(r,{...out.data,updatedBy:L.user.name,updatedAt:TS()});t.set(logRef(),logData(out.log))});
+ L.start=(p,date)=>tx(p,u=>({data:{started:date},log:{plot:p,action:'start',stage:0,date}}));
+ L.signOff=(p,date)=>tx(p,u=>{const done=(u.done||[]).slice();if(done.length>=N)return null;done.push(date);return{data:{done,started:u.started||date},log:{plot:p,action:'signoff',stage:done.length,date}}});
+ L.undo=p=>tx(p,u=>{const done=(u.done||[]).slice();if(done.length){const k=done.length;done.pop();return{data:{done},log:{plot:p,action:'undo',stage:k}}}if(u.started)return{data:{started:null},log:{plot:p,action:'undo',stage:0}};return null});
+ L.note=(p,text)=>tx(p,()=>({data:{note:text},log:{plot:p,action:'note'}}));
+ L.bulk=async changes=>{for(let i=0;i<changes.length;i+=400){const b=F.writeBatch(db);changes.slice(i,i+400).forEach(c=>b.update(U_(c.plot),{...c.data,updatedBy:L.user.name,updatedAt:TS()}));if(i===0)b.set(logRef(),logData({action:'bulk',count:changes.length}));await b.commit()}};
+ L.saveDaily=async(d,v)=>{const b=F.writeBatch(db);b.set(dref('daily',d),{...v,by:L.user.name,at:TS()});b.set(logRef(),logData({action:'daily',date:d}));await b.commit()};
+ L.saveMeta=m=>F.setDoc(dref('meta','project'),m,{merge:true});
+ L.setUser=(uid,v)=>F.updateDoc(dref('users',uid),v);
+ L.seed=async docs=>{for(let i=0;i<docs.length;i+=400){const b=F.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.set(U_(d.plot),{...d,updatedAt:TS()}));if(i===0)b.set(logRef(),logData({action:'seed',count:docs.length}));await b.commit()}};
+ return L;
+}
+
+/* ================= state & model ================= */
+let DB,ME=null,U=[],S=[],META={},LOG=[],USERS=[],DAILY=null,DAYS={},dailyUnsub=null;
+let colorBy='activity',activity=6,hidden=new Set(),selected=null,phaseZoom='',query='',view='dashboard',D=TODAY,report='weekly',repWeek=monday(TODAY);
+const canEdit=()=>ME&&(ME.role==='pm'||ME.role==='admin');
+while(!isWD(D))D--;
+function buildU(docs){
+ U=docs.filter(d=>d.plot>=1&&d.plot<=500).sort((a,b)=>a.plot-b.plot).map((d,i)=>{const idx=d.plot-1,p=Math.floor(idx/125),r=Math.floor(idx%125/25),c=idx%25;
+  return{i,plot:d.plot,ph:Number.isInteger(d.ph)?d.ph:p,street:d.street||'',no:d.no??'',ht:d.ht||'',type:d.type||'',ps:fromIso(d.start)??TODAY,
+   pd:(d.planned||[]).map(fromIso).filter(x=>x!=null),done:(d.done||[]).map(fromIso).filter(x=>x!=null),started:fromIso(d.started),note:d.note||'',by:d.updatedBy||'',
+   x:PZ[p][0]+7+c*17+Math.floor(c/5)*6,y:PZ[p][1]+ROWY[r]}});
+ U.forEach(u=>{while(u.pd.length<N)u.pd.push(addWD(u.pd[u.pd.length-1]??u.ps,DUR[u.pd.length]))});
+}
+const addr=u=>`${u.no} ${u.street}`.trim(),byPlot=p=>U.find(u=>u.plot===p);
+function compute(){
+ S=U.map(u=>{
+  const done=u.done,st=done.length,pst=u.pd.filter(d=>d<=TODAY).length;
+  let f=1;if(st>0){const a=done[st-1]-u.ps,b=u.pd[st-1]-u.ps;if(b>0)f=Math.min(2.5,Math.max(0.85,a/b))}
+  const fc=done.slice();let b=st>0?Math.max(TODAY,done[st-1]):(u.started??Math.max(TODAY,u.ps));
+  for(let k=st;k<N;k++){b=addWD(b,Math.max(1,Math.round(DUR[k]*f)));if(b<=TODAY)b=addWD(TODAY,1);fc.push(b)}
+  const d=st-pst,status=st===N?'done':(pst===0&&st===0)?'nd':d>=0?'ok':d===-1?'risk':'late';
+  return{st,pst,done,fc,status,last:st?done[st-1]:(u.started??null)};
+ });
+}
+const STAT={ok:'On track',risk:'At risk',late:'Behind',done:'Handed over',nd:'Not yet due'};
+const STATL={ok:'On track',risk:'At risk (1 activity)',late:'Behind (2+ activities)',done:'Handed over',nd:'Not yet due'};
+const stageAt=(s,D)=>{let n=0;for(const d of s.done)if(d<=D)n++;return n};
+const NW=monday(TODAY)+7;
+const startOf=(i,k)=>k===1?(U[i].started??Math.max(TODAY,U[i].ps)):(S[i].done[k-2]??S[i].fc[k-2]);
+function act(i,k){const s=S[i];if(s.st>=k)return'ac';if(s.st===k-1&&(k>1||U[i].started!=null)&&startOf(i,k)<=TODAY)return'ai';const d=startOf(i,k);return d>=NW&&d<NW+7?'an':'ax'}
+const ACT={ac:'Completed',ai:'In progress',an:'Planned next week',ax:'Not started'};
+function actCounts(k,ph){const ix=U.filter(u=>ph===''||u.ph==ph).map(u=>u.i);const c={tot:ix.length,ac:0,ai:0,an:0,ax:0,pl:0};ix.forEach(i=>{c[act(i,k)]++;if(U[i].pd[k-1]<=TODAY)c.pl++});return c}
+const tag=st=>`<span class="tag t-${st}"><i style="background:${COL[st]}"></i>${STAT[st]}</span>`;
+
+/* ================= charts (Chart.js) ================= */
+const CH={};
+function mk(id,cfg){const el=$(id);if(!el||!window.Chart)return;if(CH[id]&&CH[id].canvas===el&&CH[id].config.type===cfg.type){CH[id].data=cfg.data;CH[id].options=cfg.options;CH[id].update('none');return}if(CH[id])CH[id].destroy();CH[id]=new Chart(el,cfg)}
+const todayLine={id:'todayLine',afterDatasetsDraw(c,a,o){if(o.index==null||o.index<0)return;const x=c.scales.x.getPixelForValue(o.index),{top,bottom}=c.chartArea,g=c.ctx;g.save();g.strokeStyle='#0f172a';g.setLineDash([3,4]);g.lineWidth=1;g.beginPath();g.moveTo(x,top);g.lineTo(x,bottom);g.stroke();g.setLineDash([]);g.fillStyle='#0f172a';g.font='600 11px "Plus Jakarta Sans",sans-serif';g.fillText('Today',x+5,top+12);g.restore()}};
+const grad=(r,g,b)=>ctx=>{const {chart}=ctx,{ctx:c,chartArea}=chart;if(!chartArea)return`rgba(${r},${g},${b},.12)`;const gr=c.createLinearGradient(0,chartArea.top,0,chartArea.bottom);gr.addColorStop(0,`rgba(${r},${g},${b},.28)`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);return gr};
+function baseOpts(extra={}){return{responsive:true,maintainAspectRatio:false,animation:{duration:500},interaction:{mode:'index',intersect:false},
+ plugins:{legend:{display:false},tooltip:{backgroundColor:'#0f172a',padding:10,cornerRadius:8,titleFont:{weight:'700'},boxPadding:4,usePointStyle:true},...(extra.plugins||{})},
+ scales:extra.scales||{x:{grid:{display:false},ticks:{maxTicksLimit:9,maxRotation:0,color:'#64748b'},border:{color:'#e2e8f0'}},y:{beginAtZero:true,grid:{color:'#eef2f7'},border:{display:false},ticks:{color:'#64748b'}}}}}
+function curveCfg(C,yPct,yMax){
+ const ti=C.findIndex(c=>c.w>=TODAY);
+ return{type:'line',plugins:[todayLine],data:{labels:C.map(c=>fmt(c.w,true)),datasets:[
+  {label:'Planned',data:C.map(c=>c.p),borderColor:COL.pl,borderDash:[6,5],borderWidth:2,pointRadius:0,tension:.35},
+  {label:'Actual',data:C.map(c=>c.a),borderColor:COL.act,backgroundColor:grad(37,99,235),fill:'origin',borderWidth:3,pointRadius:0,tension:.35,spanGaps:false},
+  {label:'Forecast',data:C.map(c=>c.f),borderColor:COL.fc,borderDash:[2,4],borderWidth:2.5,pointRadius:0,tension:.35}]},
+  options:{...baseOpts({plugins:{todayLine:{index:ti},tooltip:{backgroundColor:'#0f172a',padding:10,cornerRadius:8,callbacks:{label:c=>c.raw==null?null:` ${c.dataset.label}: ${yPct?(c.raw*100).toFixed(1)+'%':c.raw}`}}}}),
+   scales:{x:{grid:{display:false},ticks:{maxTicksLimit:innerWidth<640?4:8,maxRotation:0,color:'#64748b',callback:function(v){const w=C[v]&&C[v].w;return w!=null?fmtM(w):''}},border:{color:'#e2e8f0'}},
+    y:{beginAtZero:true,max:yMax,grid:{color:'#eef2f7'},border:{display:false},ticks:{color:'#64748b',callback:v=>yPct?Math.round(v*100)+'%':v}}}}};
+}
+function pieCfg(labels,vals,cols,cut){return{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:cols,borderColor:'#fff',borderWidth:2,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:cut??'64%',animation:{duration:600},plugins:{legend:{display:false},tooltip:{backgroundColor:'#0f172a',padding:10,cornerRadius:8,callbacks:{label:c=>{const t=c.dataset.data.reduce((a,b)=>a+b,0);return` ${c.label}: ${c.raw} (${t?Math.round(c.raw/t*100):0}%)`}}}}}}}
+function pieList(id,labels,vals,cols){const t=vals.reduce((a,b)=>a+b,0);$(id).innerHTML=labels.map((l,j)=>`<li><i style="background:${cols[j]}"></i><span>${esc(l)}</span><b>${vals[j]}</b><em>${t?Math.round(vals[j]/t*100):0}%</em></li>`).join('')}
+function series(filterIx,kind,k){ // kind: 'ev' earned value, 'k' activity k cumulative count
+ const ix=filterIx||U.map(u=>u.i);if(!ix.length)return[];
+ const start=monday(Math.min(...ix.map(i=>U[i].ps))),end=Math.max(...ix.map(i=>Math.max(S[i].fc[N-1],U[i].pd[N-1])))+14,out=[];
+ for(let w=start+4;w<=end;w+=7){let p=0,a=0,f=0;
+  for(const i of ix){const u=U[i],s=S[i];
+   if(kind==='ev'){let c=0;for(const d of u.pd)if(d<=w)c++;p+=CW[c];if(w<=TODAY+6){c=0;for(const d of s.done)if(d<=w)c++;a+=CW[c]}if(w>=TODAY-7){c=0;for(const d of s.fc)if(d<=w)c++;f+=CW[c]}}
+   else{if(u.pd[k-1]<=w)p++;if(w<=TODAY+6&&s.done[k-1]!=null&&s.done[k-1]<=w)a++;if(w>=TODAY-7&&s.fc[k-1]<=w)f++}}
+  const n=kind==='ev'?ix.length:1;out.push({w,p:p/n,a:w<=TODAY+6?a/n:null,f:w>=TODAY-7?f/n:null})}
+ return out;
+}
+
+/* ================= header & dashboard ================= */
+const TITLES={dashboard:['Dashboard',''],map:['Progress map','Colour-coded mapping sheets for every activity'],scurves:['S-curves','Planned against actual and forecast progress'],reports:['Reports','Print or save any report as PDF'],daily:['Daily site report','One report per working day'],register:['Unit register','All homes, their status and forecast handover'],team:['Team & setup','People, roles and project set-up']};
+function header(){
+ const name=META.name||'Residential scheme · 500 homes';
+ document.querySelectorAll('.pname').forEach(e=>e.textContent=name);
+ $('navProj').textContent=name+(META.number?' · '+META.number:'');
+ $('asAt').textContent=fmtL(TODAY);
+ const t=TITLES[view]||TITLES.dashboard;$('pageTitle').textContent=t[0];
+ $('kTools').hidden=view!=='dashboard';
+ if(view==='dashboard'){const hand=S.filter(s=>s.st===N).length,late=S.filter(s=>s.status==='late').length;$('pageSub').textContent=U.length?`${hand} of ${U.length} homes handed over · ${late} running two or more activities behind programme`+(META.preparedBy?' · Prepared by '+META.preparedBy:''):'No homes set up yet'}
+ else $('pageSub').textContent=t[1];
+}
+function dashboard(){
+ if(!U.length){$('kpis').innerHTML='';return}
+ const k=+$('kAct').value||N,ph=$('kPh').value,c=actCounts(k,ph),v=c.ac-c.pl,ns=c.tot-c.ac-c.ai;
+ const K=[['Total units',c.tot,ph===''?'Whole scheme':'Phase '+(+ph+1),'home','#4f46e5','#eef2ff',1],
+  ['Planned units',c.pl,`${pc0(c.pl,c.tot)} due complete by today`,'cal','#0284c7','#e0f2fe',c.pl/c.tot],
+  ['Actual units completed',c.ac,`<span class="${v>=0?'up':'dn'}">${sgn(v)}</span> against plan · ${pc0(c.ac,c.tot)}`,'check','#16a34a','#dcfce7',c.ac/c.tot],
+  ['In progress',c.ai,`${c.an} planned next week`,'clock','#d97706','#fef3c7',c.ai/c.tot],
+  ['Units not started',ns,pc0(ns,c.tot)+' of total','pause','#475569','#f1f5f9',ns/c.tot]];
+ $('kpis').innerHTML=K.map(x=>`<div class="card kpi"><div class="top"><div><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div><span class="ic" style="background:${x[5]};color:${x[4]}">${svgI(x[3])}</span></div><div class="d">${x[2]}</div><div class="pb"><span style="width:${Math.min(100,x[6]*100)}%;background:${x[4]}"></span></div></div>`).join('');
+ mk('cDashCurve',curveCfg(series(null,'ev'),true,1));
+ const sk=['late','risk','ok','done','nd'],sv=sk.map(x=>S.filter(s=>s.status===x).length),sc=sk.map(x=>COL[x]);
+ mk('cPieStatus',pieCfg(sk.map(x=>STATL[x]),sv,sc));pieList('pieStatusL',sk.map(x=>STATL[x]),sv,sc);$('pieStatusTot').textContent=U.length;
+ const ak=['ac','ai','an','ax'],av=ak.map(x=>c[x]),acl=ak.map(x=>COL[x]);
+ $('pieActTitle').textContent=k===N?'Homes handed over':STAGES[k];$('pieActSub').textContent=(ph===''?'Whole scheme':'Phase '+(+ph+1))+' · change with "Report on" above';
+ mk('cPieAct',pieCfg(ak.map(x=>ACT[x]),av,acl));pieList('pieActL',ak.map(x=>ACT[x]),av,acl);$('pieActPct').textContent=pc0(c.ac,c.tot);
+ const phv=[0,1,2,3].map(p=>S.filter((s,i)=>U[i].ph===p&&s.st===N).length),phl=[0,1,2,3].map(p=>'Phase '+(p+1));
+ mk('cPiePhase',pieCfg(phl,phv,COL.ph,'58%'));pieList('piePhaseL',phl,phv,COL.ph);$('piePhTot').textContent=phv.reduce((a,b)=>a+b,0);
+ const labs=STAGES.slice(1),pl=labs.map((n,j)=>U.filter(u=>u.pd[j]<=TODAY).length/U.length*100),ac=labs.map((n,j)=>S.filter(s=>s.st>j).length/U.length*100);
+ mk('cActBars',{type:'bar',data:{labels:labs,datasets:[{label:'Planned',data:pl,backgroundColor:'#cbd5e1',borderRadius:5,barPercentage:.9,categoryPercentage:.75},{label:'Actual',data:ac,backgroundColor:COL.act,borderRadius:5,barPercentage:.9,categoryPercentage:.75}]},
+  options:{...baseOpts({plugins:{tooltip:{backgroundColor:'#0f172a',padding:10,cornerRadius:8,callbacks:{label:c=>` ${c.dataset.label}: ${c.raw.toFixed(1)}%`}}}}),indexAxis:'y',scales:{x:{min:0,max:100,grid:{color:'#eef2f7'},border:{display:false},ticks:{color:'#64748b',callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:'#334155',font:{weight:'600'}}}}}});
+ $('phaseCards').innerHTML=[0,1,2,3].map(p=>{const ix=U.filter(u=>u.ph===p).map(u=>u.i);if(!ix.length)return'';const ss=ix.map(i=>S[i]),a=ss.reduce((t,s)=>t+CW[s.st],0)/ss.length,pl=ss.reduce((t,s)=>t+CW[s.pst],0)/ss.length,d=(a-pl)*100;
+  return`<div class="phase card" style="box-shadow:none;background:var(--soft)"><div class="hd"><span style="font-weight:700;display:flex;gap:8px;align-items:center"><i class="sw" style="background:${COL.ph[p]};border-radius:50%"></i>Phase ${p+1}</span><b>${Math.round(a*100)}%</b></div><div class="bar2"><span style="width:${a*100}%;background:linear-gradient(90deg,${COL.ph[p]},${COL.ph[p]}cc)"></span><em style="left:calc(${pl*100}% - 1px)"></em></div><div class="small muted">${ss.filter(s=>s.st===N).length}/${ss.length} handed over · <span class="${d>=0?'up':'dn'}">${d>=0?'+':''}${d.toFixed(1)} pts</span> vs plan · ${ss.filter(s=>s.status==='late').length} behind</div></div>`}).join('');
+ feed();
+}
+function feedText(e){const pl=e.plot?`Plot ${pad(e.plot)}`:'';
+ return e.action==='signoff'?`signed off <b>${esc(STAGES[e.stage]||'')}</b> on ${pl}`:e.action==='start'?`marked ${pl} started on site`:e.action==='undo'?`undid ${esc(STAGES[e.stage]||'start')} on ${pl}`:e.action==='note'?`updated notes on ${pl}`:e.action==='bulk'?`bulk-updated ${e.count} homes`:e.action==='daily'?`saved the daily report for ${fmt(fromIso(e.date))}`:e.action==='seed'?`set up ${e.count} homes`:esc(e.action)}
+function feed(){$('feed').innerHTML=LOG.slice(0,9).map(e=>`<li><span class="av" style="background:${avc(e.by)}">${esc(initials(e.by))}</span><div><b>${esc(e.by)}</b> ${feedText(e)}<time>${ago(e.at)}</time></div></li>`).join('')||'<li style="display:block" class="muted">No updates yet. Sign-offs and daily reports appear here as they happen.</li>'}
+
+/* ================= map ================= */
+function drawMapBase(){
+ let g=`<rect x="482" y="20" width="36" height="650" rx="4" fill="var(--road)"/><rect x="10" y="334" width="980" height="28" rx="4" fill="var(--road)"/><line x1="500" y1="22" x2="500" y2="668" stroke="#cbd5e1" stroke-dasharray="6 6"/><line x1="12" y1="348" x2="988" y2="348" stroke="#cbd5e1" stroke-dasharray="6 6"/><text x="500" y="686" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">▲ Site entrance</text><text x="250" y="352" text-anchor="middle" font-size="10" fill="#64748b">Main Street (spine road)</text><text x="750" y="352" text-anchor="middle" font-size="10" fill="#64748b">Main Street (spine road)</text>`;
+ PZ.forEach(([x,y],p)=>{[[14,36,0],[88,108,1],[160,180,2]].forEach(([a,b,si])=>{g+=`<rect x="${x}" y="${y+a}" width="462" height="${b-a}" rx="3" fill="var(--road)"/><text x="${x+8}" y="${y+a+(b-a)/2+3.5}" font-size="10" font-weight="600" fill="#64748b" class="stn" data-p="${p}" data-s="${si}"></text>`});
+  g+=`<rect x="${x}" y="${y+212}" width="460" height="80" rx="10" fill="var(--grass)"/><circle cx="${x+28}" cy="${y+252}" r="11" fill="${COL.ph[p]}"/><text x="${x+28}" y="${y+256.5}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${p+1}</text><text x="${x+48}" y="${y+250}" font-weight="800" font-size="17" fill="#0f172a">Phase ${p+1}</text><text x="${x+48}" y="${y+267}" font-size="11" fill="#475569" id="phl${p}"></text><text x="${x+444}" y="${y+280}" text-anchor="end" font-size="10" fill="#64748b">Open space</text>`});
+ g+=`<g transform="translate(965 14)"><path d="M0 14 L5 0 L10 14 L5 10Z" fill="#0f172a"/><text x="5" y="25" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">N</text></g><g id="plots"></g><g id="blks"></g><g id="lbls"></g>`;
+ $('map').innerHTML=g;
+}
+let plotsKey='';
+function drawPlots(){
+ const key=U.map(u=>u.plot+u.ht).join();if(key===plotsKey)return;plotsKey=key;
+ $('plots').innerHTML=U.map(u=>`<rect class="pl" data-i="${u.i}" x="${u.x}" y="${u.y}" width="15" height="20" rx="1.5"/>`).join('');
+ $('blks').innerHTML=U.filter(u=>(u.plot-1)%5===0).map(u=>`<rect class="blk" x="${u.x-1.5}" y="${u.y-1.5}" width="86" height="23" rx="3"/>`).join('');
+ $('lbls').innerHTML=U.map(u=>`<text class="lb" data-i="${u.i}" x="${u.x+7.5}" y="${u.y+8.5}">${pad(u.plot)}<tspan x="${u.x+7.5}" dy="6.2" font-weight="500" font-size="4.2">${esc(u.ht)}</tspan></text>`).join('');
+ document.querySelectorAll('#map .stn').forEach(t=>{const p=+t.dataset.p,si=+t.dataset.s,u=U.find(u=>u.ph===p&&(si===0?(u.plot-1)%125<25:si===1?(u.plot-1)%125>=25&&(u.plot-1)%125<75:(u.plot-1)%125>=75));t.textContent=u?u.street:''});
+}
+const cls=i=>{const s=S[i];return colorBy==='activity'?act(i,activity):colorBy==='stage'?'s'+s.st:colorBy==='status'?s.status:'p'+(U[i].ph+1)};
+const key=i=>{const s=S[i];return colorBy==='activity'?act(i,activity):colorBy==='stage'?String(s.st):colorBy==='status'?s.status:String(U[i].ph)};
+let flashSet=new Set();
+function flash(p){flashSet.add(p);setTimeout(()=>{flashSet.delete(p);paintMap()},2500)}
+function paintMap(){
+ drawPlots();
+ const q=query.toLowerCase(),sel=selected!=null?byPlot(selected):null;
+ document.querySelectorAll('#plots .pl').forEach(el=>{const i=+el.dataset.i,u=U[i];if(!u)return;
+  const m=!q||pad(u.plot).includes(q)||addr(u).toLowerCase().includes(q)||u.ht.toLowerCase()===q;
+  el.setAttribute('class',`pl ${cls(i)}${(hidden.size&&hidden.has(key(i)))||!m?' dim':''}${sel&&sel.i===i?' sel':''}${flashSet.has(u.plot)?' flash':''}`)});
+ document.querySelectorAll('#lbls .lb').forEach(el=>{const i=+el.dataset.i,c=cls(i);el.setAttribute('class','lb'+((colorBy==='stage'&&S[i].st>N/2)||((colorBy==='status'||colorBy==='phase')&&c!=='nd'&&c!=='risk')?' w':''))});
+ for(let p=0;p<4;p++){const ss=S.filter((s,i)=>U[i].ph===p);const el=$('phl'+p);if(el)el.textContent=`${ss.filter(s=>s.st===N).length}/${ss.length} handed over · ${ss.filter(s=>s.status==='late').length} behind`}
+ $('actSel').style.display=colorBy==='activity'?'':'none';
+ $('mapTitle').textContent=colorBy==='activity'?STAGES[activity]:colorBy==='stage'?'Last activity completed':colorBy==='status'?'Programme status':'Phases';
+ const scope=U.filter(u=>phaseZoom===''||u.ph===phaseZoom).map(u=>u.i),tot=scope.length,cnt=f=>scope.filter(f).length;
+ let items;
+ if(colorBy==='activity')items=['ac','ai','an','ax'].map(k=>{const v=cnt(i=>act(i,activity)===k);return[k,COL[k],ACT[k],v+' · '+pc0(v,tot)]});
+ else if(colorBy==='stage')items=STAGES.map((n,k)=>[String(k),stageCol(k),n,cnt(i=>S[i].st===k)]);
+ else if(colorBy==='status')items=['late','risk','ok','done','nd'].map(k=>[k,COL[k],STATL[k],cnt(i=>S[i].status===k)]);
+ else items=[0,1,2,3].map(p=>[String(p),COL.ph[p],'Phase '+(p+1),cnt(i=>U[i].ph===p)]);
+ $('legend').innerHTML=`<span class="chip">Total ${tot}</span>`+items.map(([k,c,n,v])=>`<button data-k="${k}" class="${hidden.size&&hidden.has(k)?'off':''}"><i class="sw" style="background:${c};border-radius:4px"></i>${esc(n)} <span class="muted">${v}</span></button>`).join('');
+ $('mapHint').textContent=(canEdit()?'Tap a home to sign off its next activity':'Tap a home for its full record')+' · zoom to a phase for plot numbers and house types';
+}
+function zoom(){$('map').setAttribute('viewBox',phaseZoom===''?'0 0 1000 690':`${PZ[phaseZoom][0]-8} ${PZ[phaseZoom][1]+6} 476 300`);$('map').classList.toggle('zoomed',phaseZoom!=='')}
+function panel(){
+ const P=$('panel');
+ if(document.activeElement&&P.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
+ const u=selected!=null?byPlot(selected):null;
+ if(!u){
+  const worst=S.map((s,i)=>({s,i,d:s.st-s.pst})).filter(x=>x.s.st<N&&x.d<0).sort((a,b)=>a.d-b.d||a.i-b.i).slice(0,10);
+  P.innerHTML=`<div class="ch"><div><h2>Furthest behind programme</h2><p>Activities behind the planned position today</p></div></div><div class="tbl"><table><thead><tr><th>Plot</th><th>Address</th><th class="n">Behind</th></tr></thead><tbody>${worst.map(x=>`<tr data-p="${U[x.i].plot}"><td><b>${pad(U[x.i].plot)}</b></td><td>${esc(addr(U[x.i]))}<div class="muted small">${STAGES[x.s.st]}</div></td><td class="n"><span class="tag t-late">${-x.d}</span></td></tr>`).join('')||'<tr><td colspan="3">Nothing behind programme.</td></tr>'}</tbody></table></div>`;
+  return;
+ }
+ const s=S[u.i],next=s.st<N?STAGES[s.st+1]:null,ed=canEdit(),pr=Math.round(CW[s.st]*100);
+ P.innerHTML=`<div class="ch" style="margin-bottom:6px"><div><div class="small muted">Plot ${pad(u.plot)} · Phase ${u.ph+1}</div><h2 style="font-size:21px">${esc(addr(u))}</h2><div class="small muted">${esc(u.ht)} · ${esc(u.type)}</div></div><button id="pClose" aria-label="Close">✕</button></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${tag(s.status)}<span class="tag t-nd">${pr}% complete</span></div>
+ <div class="mini" style="grid-template-columns:1fr 1fr;margin:10px 0"><div><span>Planned today</span><b style="font-size:14px">${STAGES[s.pst]}</b></div><div><span>Forecast handover</span><b style="font-size:14px">${fmt(s.st===N?s.done[N-1]:s.fc[N-1])}</b><span>planned ${fmt(u.pd[N-1])}</span></div></div>
+ <ul class="steps">${STAGES.slice(1).map((n,k)=>{const d=k<s.st,ip=k===s.st&&act(u.i,k+1)==='ai';return`<li class="${d?'':'fut'}"><span class="dot ${d?'ac':ip?'ai':''}"></span><span>${n}</span><span class="dt">${d?fmt(s.done[k],false):'fc '+fmt(s.fc[k],false)}</span></li>`}).join('')}</ul>
+ ${u.by?`<p class="small muted">Last updated by ${esc(u.by)} · started on site ${fmt(u.started)}</p>`:''}
+ ${ed?`${next?`<div class="bar" style="margin:8px 0"><label for="pDate" class="small muted">Date</label><input type="date" id="pDate" value="${iso(TODAY)}" max="${iso(TODAY)}" style="flex:1"></div>
+  ${s.st===0&&u.started==null?'<button id="pStart" style="width:100%;margin-bottom:8px">Mark started on site</button>':''}
+  <button class="pri" id="pNext" style="width:100%">Sign off: ${next}</button>`:''}
+  ${s.st>0||u.started!=null?'<button id="pUndo" style="width:100%;margin-top:8px">Undo last update</button>':''}
+  <label for="pNote" class="small" style="display:block;margin-top:14px;font-weight:700">Notes</label><textarea id="pNote" placeholder="Snags, access, defects…"></textarea><button id="pNoteSave" style="margin-top:6px">Save notes</button>`
+  :(u.note?`<p class="small"><b>Notes:</b> ${esc(u.note)}</p>`:'')}`;
+ if(ed)$('pNote').value=u.note;
+}
+function bars(){
+ const ph=phaseZoom;$('sumScope').textContent='· '+(ph===''?'All phases':'Phase '+(ph+1));
+ if(!U.length){$('actTbl').innerHTML='';return}
+ $('actTbl').innerHTML=`<thead><tr><th>Activity</th><th class="n">Total units</th><th class="n">Planned units</th><th class="n">Actual completed</th><th class="n">Variance</th><th class="n">In progress</th><th class="n">Next week</th><th class="n">Not started</th><th style="width:24%">Progress</th></tr></thead><tbody>${STAGES.slice(1).map((n,j)=>{const k=j+1,c=actCounts(k,ph),ns=c.tot-c.ac-c.ai,v=c.ac-c.pl,w=x=>(c.tot?x/c.tot*100:0)+'%';
+  return`<tr data-a="${k}"${k===activity&&colorBy==='activity'?' class="cur"':''}><td class="nowrap">${n}</td><td class="n">${c.tot}</td><td class="n">${c.pl}</td><td class="n"><b>${c.ac}</b> <span class="muted">${pc0(c.ac,c.tot)}</span></td><td class="n ${v<0?'neg':v>0?'pos':''}">${sgn(v)}</td><td class="n">${c.ai}</td><td class="n">${c.an}</td><td class="n">${ns}</td><td><div class="track"><span style="width:${w(c.ac)};background:var(--ac)"></span><span style="width:${w(c.ai)};background:var(--ai)"></span><span style="width:${w(c.an)};background:var(--an)"></span><em style="left:calc(${w(c.pl)} - 1px)"></em></div></td></tr>`}).join('')}</tbody>`;
+}
+
+/* ================= S-curves page ================= */
+function scurves(){
+ if(!U.length)return;
+ mk('cCurve',curveCfg(series(null,'ev'),true,1));
+ mk('cHandCurve',curveCfg(series(null,'k',N),false));
+ const wk=monday(TODAY),labels=[],act=[],fc=[],pl=[];
+ for(let j=-12;j<8;j++){const a=wk+j*7,b=a+6;labels.push(fmt(a,false));pl.push(U.filter(u=>u.pd[N-1]>=a&&u.pd[N-1]<=b).length);
+  act.push(j<=0?S.filter(s=>s.done[N-1]!=null&&s.done[N-1]>=a&&s.done[N-1]<=b).length:null);fc.push(j>=0?S.filter(s=>s.st<N&&s.fc[N-1]>=Math.max(a,TODAY+1)&&s.fc[N-1]<=b).length+(j===0?act[act.length-1]:0):null)}
+ mk('cHandWeekly',{type:'bar',data:{labels,datasets:[{label:'Actual',data:act,backgroundColor:COL.act,borderRadius:6,stack:'a'},{label:'Forecast',data:fc.map((v,j)=>j===12?v-(act[j]||0):v),backgroundColor:'rgba(249,115,22,.75)',borderRadius:6,stack:'a'},{type:'line',label:'Planned',data:pl,borderColor:'#64748b',borderDash:[5,4],borderWidth:2,pointRadius:3,pointBackgroundColor:'#fff',tension:.3}]},
+  options:{...baseOpts(),plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxWidth:8,color:'#334155'}},tooltip:{backgroundColor:'#0f172a',padding:10,cornerRadius:8}},scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:10,color:'#64748b'}},y:{stacked:true,beginAtZero:true,grid:{color:'#eef2f7'},border:{display:false},ticks:{precision:0,color:'#64748b'}}}}});
+ const k=+$('scAct').value||6;mk('cActCurve',curveCfg(series(null,'k',k),false));
+ const box=$('phaseCurves');if(!box.children.length)box.innerHTML=[0,1,2,3].map(p=>`<div><h3 style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><i class="sw" style="background:${COL.ph[p]};border-radius:50%"></i>Phase ${p+1} <span class="muted small" id="phc${p}" style="font-weight:500"></span></h3><div class="cv sm"><canvas id="cPh${p}"></canvas></div></div>`).join('');
+ [0,1,2,3].forEach(p=>{const ix=U.filter(u=>u.ph===p).map(u=>u.i);if(!ix.length)return;const C=series(ix,'ev');mk('cPh'+p,curveCfg(C,true,1));const t=C.find(c=>c.w>=TODAY)||C[C.length-1];$('phc'+p).textContent=t?`· planned ${pct(t.p)} · actual ${t.a!=null?pct(t.a):'—'}`:''});
+}
+
+/* ================= reports ================= */
+const REPORTS=[['weekly','Weekly progress','Planned vs actual this week','week','#2563eb','#e8efff'],['delay','Delay & variance','Homes behind programme','alert','#e11d48','#ffe4e6'],['look','4-week look-ahead','What is coming up','eye','#7c3aed','#f1ebff'],['hand','Handovers','Completions & forecast','key','#16a34a','#dcfce7'],['labour','Labour & resources','From daily reports','users','#d97706','#fef3c7'],['issues','Issues register','RFIs, NCRs, H&S, snags','list','#0ea5e9','#e0f2fe']];
+function rhead(title,period){return`<div class="rhead"><div><h2 style="font-size:22px">${title}</h2><div class="meta">${esc(META.name||'Residential scheme · 500 homes')}${META.number?' · Project no. '+esc(META.number):''} · ${period}${META.preparedBy?' · Prepared by '+esc(META.preparedBy):''}</div></div><div class="bar noprint">${report==='weekly'?'<button id="rwPrev">‹ Prev week</button><button id="rwNext">Next week ›</button>':''}<button class="pri" id="rPrint">Print / PDF</button></div></div>`}
+function reports(){
+ $('rtabs').innerHTML=REPORTS.map(r=>`<button data-r="${r[0]}" aria-pressed="${report===r[0]}"><span class="ic" style="background:${r[5]};color:${r[4]}">${svgI(r[3])}</span><span>${r[1]}<small>${r[2]}</small></span></button>`).join('');
+ if(!U.length){$('report').innerHTML='<div class="empty muted">No homes set up yet.</div>';return}
+ ({weekly:repWeekly,delay:repDelay,look:repLook,hand:repHand,labour:repLabour,issues:repIssues})[report]();
+}
+function repWeekly(){
+ const a=repWeek,b=a+6,inW=d=>d!=null&&d>=a&&d<=b;
+ const rows=STAGES.slice(1).map((n,j)=>{const pw=U.filter(u=>inW(u.pd[j])).length,aw=S.filter(s=>inW(s.done[j])).length,cp=U.filter(u=>u.pd[j]<=b).length,ca=S.filter(s=>s.done[j]!=null&&s.done[j]<=b).length;return{n,pw,aw,cp,ca}});
+ const tp=rows.reduce((t,r)=>t+r.pw,0),ta=rows.reduce((t,r)=>t+r.aw,0),hp=rows[N-1].pw,ha=rows[N-1].aw;
+ const days=Object.entries(DAYS).filter(([k])=>{const d=fromIso(k);return d>=a&&d<=b}),ops=days.map(([k,v])=>Object.values(v.labour||{}).reduce((x,y)=>x+(+y||0),0)),avg=ops.length?Math.round(ops.reduce((x,y)=>x+y,0)/ops.length):null;
+ const iss=days.reduce((t,[k,v])=>t+(v.issues||[]).length,0),lost=days.reduce((t,[k,v])=>t+(+v.lost||0),0);
+ $('report').innerHTML=rhead('Weekly progress report',`Week commencing ${fmt(a)}`)+
+ `<div class="mini"><div><span>Activities signed off</span><b>${ta}</b><span>planned ${tp} · <span class="${ta-tp>=0?'up':'dn'}">${sgn(ta-tp)}</span></span></div><div><span>Homes handed over</span><b>${ha}</b><span>planned ${hp}</span></div><div><span>Avg operatives / day</span><b>${avg??'—'}</b><span>${days.length} daily reports</span></div><div><span>Issues logged</span><b>${iss}</b><span>${lost?lost+' h lost to weather':'no weather loss'}</span></div></div>
+ <div class="grid g-21"><div><div class="cv" style="height:560px"><canvas id="cRepW"></canvas></div></div><div class="tbl"><table><thead><tr><th>Activity</th><th class="n">Plan</th><th class="n">Actual</th><th class="n">Var</th><th class="n">Cum. %</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.n}</td><td class="n">${r.pw}</td><td class="n"><b>${r.aw}</b></td><td class="n ${r.aw-r.pw<0?'neg':r.aw-r.pw>0?'pos':''}">${sgn(r.aw-r.pw)}</td><td class="n">${pc0(r.ca,U.length)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${tp}</td><td class="n">${ta}</td><td class="n">${sgn(ta-tp)}</td><td></td></tr></tfoot></table></div></div>
+ <p class="note">Plan = activities due to finish this week in the baseline programme. Actual = activities signed off this week. Cum. % = homes with the activity complete by the end of the week.</p>`;
+ mk('cRepW',{type:'bar',data:{labels:rows.map(r=>r.n),datasets:[{label:'Planned this week',data:rows.map(r=>r.pw),backgroundColor:'#cbd5e1',borderRadius:5},{label:'Actual this week',data:rows.map(r=>r.aw),backgroundColor:COL.act,borderRadius:5}]},options:{...baseOpts(),indexAxis:'y',plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{backgroundColor:'#0f172a',padding:10,cornerRadius:8}},scales:{x:{beginAtZero:true,grid:{color:'#eef2f7'},ticks:{precision:0}},y:{grid:{display:false},ticks:{color:'#334155',font:{size:11},autoSkip:false}}}}});
+}
+function repDelay(){
+ const beh=S.map((s,i)=>({s,i,u:U[i],gap:s.pst-s.st,days:s.fc[N-1]-U[i].pd[N-1]})).filter(x=>x.s.status==='late'||x.s.status==='risk');
+ const late=beh.filter(x=>x.s.status==='late').length,risk=beh.length-late,avgDays=beh.length?Math.round(beh.reduce((t,x)=>t+Math.max(0,x.days),0)/beh.length):0;
+ const ph=[0,1,2,3].map(p=>beh.filter(x=>x.u.ph===p).length),stuck=STAGES.slice(0,N).map((n,k)=>beh.filter(x=>x.s.st===k).length);
+ $('report').innerHTML=rhead('Delay & variance report','Status at '+fmt(TODAY))+
+ `<div class="mini"><div><span>Behind (2+ activities)</span><b style="color:var(--ros)">${late}</b></div><div><span>At risk (1 activity)</span><b style="color:var(--amb)">${risk}</b></div><div><span>Average forecast slip</span><b>${avgDays} days</b><span>homes behind or at risk</span></div><div><span>Overall programme</span><b>${(()=>{const a=S.reduce((t,s)=>t+CW[s.st],0)/S.length,p=S.reduce((t,s)=>t+CW[s.pst],0)/S.length;return sgn(((a-p)*100).toFixed(1))+' pts'})()}</b><span>earned vs planned</span></div></div>
+ <div class="grid g-2"><div><h3 style="margin-bottom:8px">Behind or at risk, by phase</h3><div class="pie"><div class="cv"><canvas id="cRepDp"></canvas><div class="ctr"><div><b>${beh.length}</b><span>homes</span></div></div></div><ul class="pl-list" id="repDpL"></ul></div></div>
+ <div><h3 style="margin-bottom:8px">Where they are held up (last activity completed)</h3><div class="cv sm"><canvas id="cRepDs"></canvas></div></div></div>
+ <h3 style="margin:20px 0 8px">Most delayed homes</h3><div class="tbl"><table class="stack"><thead><tr><th>Plot</th><th>Address</th><th>Phase</th><th>Last activity</th><th>Should be at</th><th class="n">Activities behind</th><th>Planned handover</th><th>Forecast</th><th class="n">Slip (days)</th></tr></thead><tbody>${beh.sort((a,b)=>b.gap-a.gap||b.days-a.days).slice(0,25).map(x=>`<tr data-p="${x.u.plot}"><td><b>${pad(x.u.plot)}</b></td><td>${esc(addr(x.u))}</td><td>${x.u.ph+1}</td><td>${STAGES[x.s.st]}</td><td>${STAGES[x.s.pst]}</td><td class="n"><span class="tag t-${x.s.status}">${x.gap}</span></td><td class="nowrap">${fmt(x.u.pd[N-1])}</td><td class="nowrap">${fmt(x.s.fc[N-1])}</td><td class="n neg">${x.days>0?'+'+x.days:x.days}</td></tr>`).join('')||'<tr><td colspan="9">No homes behind programme.</td></tr>'}</tbody></table></div>`;
+ mk('cRepDp',pieCfg(['Phase 1','Phase 2','Phase 3','Phase 4'],ph,COL.ph));pieList('repDpL',['Phase 1','Phase 2','Phase 3','Phase 4'],ph,COL.ph);
+ const idx=stuck.map((v,k)=>k).filter(k=>stuck[k]);
+ mk('cRepDs',{type:'bar',data:{labels:idx.map(k=>STAGES[k]),datasets:[{label:'Homes',data:idx.map(k=>stuck[k]),backgroundColor:'#e11d48',borderRadius:6}]},options:{...baseOpts(),indexAxis:'y',scales:{x:{beginAtZero:true,grid:{color:'#eef2f7'},ticks:{precision:0}},y:{grid:{display:false},ticks:{color:'#334155',font:{size:11},autoSkip:false}}}}});
+}
+function repLook(){
+ const wk=monday(TODAY),W=[0,1,2,3].map(j=>wk+j*7);
+ const m=STAGES.slice(1).map((n,j)=>W.map(a=>S.filter(s=>s.st<=j&&s.fc[j]>=Math.max(a,TODAY+1)&&s.fc[j]<=a+6).length));
+ const tot=W.map((a,c)=>m.reduce((t,r)=>t+r[c],0)),pl=W.map(a=>U.reduce((t,u)=>t+u.pd.filter(d=>d>=Math.max(a,TODAY+1)&&d<=a+6).length,0));
+ const starts=W.map(a=>U.filter((u,i)=>S[i].st===0&&u.started==null&&Math.max(TODAY,u.ps)>=a&&Math.max(TODAY,u.ps)<=a+6).length);
+ $('report').innerHTML=rhead('4-week look-ahead',`${fmt(W[0])} to ${fmt(W[3]+6)}`)+
+ `<div class="mini">${W.map((a,c)=>`<div><span>w/c ${fmt(a,false)}</span><b>${tot[c]}</b><span>activities forecast · plan ${pl[c]}</span></div>`).join('')}</div>
+ <div class="cv md"><canvas id="cRepL"></canvas></div>
+ <h3 style="margin:18px 0 8px">Forecast completions by activity</h3><div class="tbl"><table><thead><tr><th>Activity</th>${W.map(a=>`<th class="n">w/c ${fmt(a,false)}</th>`).join('')}<th class="n">4-week total</th></tr></thead><tbody>${m.map((r,j)=>`<tr><td>${STAGES[j+1]}</td>${r.map(v=>`<td class="n">${v||'<span class="muted">·</span>'}</td>`).join('')}<td class="n"><b>${r.reduce((a,b)=>a+b,0)}</b></td></tr>`).join('')}<tr><td>New homes starting</td>${starts.map(v=>`<td class="n">${v||'<span class="muted">·</span>'}</td>`).join('')}<td class="n"><b>${starts.reduce((a,b)=>a+b,0)}</b></td></tr></tbody><tfoot><tr><td>Total activities</td>${tot.map(v=>`<td class="n">${v}</td>`).join('')}<td class="n">${tot.reduce((a,b)=>a+b,0)}</td></tr></tfoot></table></div>
+ <p class="note">This week counts from tomorrow onwards. Forecasts continue each home at its own rate of progress so far. Use this to line up trades, materials and inspections.</p>`;
+ const top=STAGES.slice(1).map((n,j)=>({n,j,t:m[j].reduce((a,b)=>a+b,0)})).filter(x=>x.t).sort((a,b)=>b.t-a.t).slice(0,6);
+ mk('cRepL',{type:'bar',data:{labels:W.map(a=>'w/c '+fmt(a,false)),datasets:top.map((x,c)=>({label:x.n,data:m[x.j],backgroundColor:TRADE_COL[c],borderRadius:4,stack:'s'}))},options:{...baseOpts(),plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{backgroundColor:'#0f172a',padding:10,cornerRadius:8}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:'#eef2f7'},ticks:{precision:0}}}}});
+}
+function repHand(){
+ const hand=S.filter(s=>s.st===N).length,plan=U.filter(u=>u.pd[N-1]<=TODAY).length;
+ const ht=[...new Set(U.map(u=>u.ht))].sort(),htv=ht.map(h=>U.filter((u,i)=>u.ht===h&&S[i].st===N).length),htt=ht.map(h=>U.filter(u=>u.ht===h).length);
+ const m0=new Date(TODAY*DAY);const months=[];for(let j=-6;j<6;j++){const d=new Date(Date.UTC(m0.getUTCFullYear(),m0.getUTCMonth()+j,1)),a=d/DAY,b=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)/DAY-1;months.push({a,b,j})}
+ const ma=months.map(x=>x.j<=0?S.filter(s=>s.done[N-1]!=null&&s.done[N-1]>=x.a&&s.done[N-1]<=x.b).length:null),mf=months.map(x=>x.j>=0?S.filter(s=>s.st<N&&s.fc[N-1]>=x.a&&s.fc[N-1]<=x.b).length:null),mp=months.map(x=>U.filter(u=>u.pd[N-1]>=x.a&&u.pd[N-1]<=x.b).length);
+ const next=S.map((s,i)=>({s,u:U[i]})).filter(x=>x.s.st<N&&x.s.fc[N-1]<=TODAY+56).sort((a,b)=>a.s.fc[N-1]-b.s.fc[N-1]);
+ $('report').innerHTML=rhead('Handover report','Status at '+fmt(TODAY))+
+ `<div class="mini"><div><span>Handed over to date</span><b>${hand}</b><span>${pc0(hand,U.length)} of ${U.length}</span></div><div><span>Planned by today</span><b>${plan}</b><span class="${hand-plan>=0?'up':'dn'}">${sgn(hand-plan)} against plan</span></div><div><span>Forecast next 8 weeks</span><b>${next.length}</b></div><div><span>Forecast completion</span><b style="font-size:18px">${fmt(Math.max(...S.map(s=>s.fc[N-1])))}</b><span>planned ${fmt(Math.max(...U.map(u=>u.pd[N-1])))}</span></div></div>
+ <div class="grid g-21"><div><h3 style="margin-bottom:8px">Monthly handovers</h3><div class="cv md"><canvas id="cRepH"></canvas></div></div><div><h3 style="margin-bottom:8px">Handed over by house type</h3><div class="pie"><div class="cv"><canvas id="cRepHt"></canvas><div class="ctr"><div><b>${hand}</b><span>homes</span></div></div></div><ul class="pl-list" id="repHtL"></ul></div></div></div>
+ <div class="grid g-2 mt"><div><h3 style="margin-bottom:8px">By phase</h3><div class="tbl"><table><thead><tr><th>Phase</th><th class="n">Homes</th><th class="n">Handed over</th><th class="n">Planned</th><th class="n">%</th></tr></thead><tbody>${[0,1,2,3].map(p=>{const ix=U.filter(u=>u.ph===p);const h=ix.filter(u=>S[u.i].st===N).length,pp=ix.filter(u=>u.pd[N-1]<=TODAY).length;return`<tr><td>Phase ${p+1}</td><td class="n">${ix.length}</td><td class="n"><b>${h}</b></td><td class="n">${pp}</td><td class="n">${pc0(h,ix.length)}</td></tr>`}).join('')}</tbody></table></div>
+ <h3 style="margin:16px 0 8px">By house type</h3><div class="tbl"><table><thead><tr><th>House type</th><th class="n">Homes</th><th class="n">Handed over</th><th class="n">%</th></tr></thead><tbody>${ht.map((h,j)=>`<tr><td>${esc(h)}</td><td class="n">${htt[j]}</td><td class="n">${htv[j]}</td><td class="n">${pc0(htv[j],htt[j])}</td></tr>`).join('')}</tbody></table></div></div>
+ <div><h3 style="margin-bottom:8px">Handover schedule — next 8 weeks</h3><div class="tbl" style="max-height:520px"><table class="stack"><thead><tr><th>Plot</th><th>Address</th><th>Type</th><th>Forecast</th><th>Planned</th></tr></thead><tbody>${next.map(x=>`<tr data-p="${x.u.plot}"><td><b>${pad(x.u.plot)}</b></td><td>${esc(addr(x.u))}</td><td>${esc(x.u.ht)}</td><td class="nowrap">${fmt(x.s.fc[N-1])}</td><td class="nowrap muted">${fmt(x.u.pd[N-1])}</td></tr>`).join('')||'<tr><td colspan="5">None forecast.</td></tr>'}</tbody></table></div></div></div>`;
+ const hc=ht.map((h,j)=>TRADE_COL[j%TRADE_COL.length]);mk('cRepHt',pieCfg(ht,htv,hc,'55%'));pieList('repHtL',ht,htv,hc);
+ mk('cRepH',{type:'bar',data:{labels:months.map(x=>fmtM(x.a)),datasets:[{label:'Actual',data:ma,backgroundColor:COL.act,borderRadius:6,stack:'h'},{label:'Forecast',data:mf.map((v,j)=>months[j].j===0?Math.max(0,v):v),backgroundColor:'rgba(249,115,22,.75)',borderRadius:6,stack:'h'},{type:'line',label:'Planned',data:mp,borderColor:'#64748b',borderDash:[5,4],borderWidth:2,pointRadius:3,pointBackgroundColor:'#fff',tension:.3}]},options:{...baseOpts(),plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxWidth:8}},tooltip:{backgroundColor:'#0f172a',padding:10,cornerRadius:8}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:'#eef2f7'},ticks:{precision:0}}}}});
+}
+function repLabour(){
+ const days=Object.entries(DAYS).filter(([k])=>fromIso(k)>=TODAY-41).sort((a,b)=>a[0]<b[0]?-1:1);
+ const $r=$('report');
+ if(!days.length){$r.innerHTML=rhead('Labour & resources report','Last 6 weeks')+'<div class="empty muted">No daily reports with labour returns yet. Project managers fill these in on the Daily report page.</div>';return}
+ const tot=days.map(([k,v])=>TRADES.reduce((t,tr)=>t+(+((v.labour||{})[tr])||0),0)),avg=Math.round(tot.reduce((a,b)=>a+b,0)/tot.length),peak=Math.max(...tot);
+ const per=TRADES.map(tr=>{const xs=days.map(([k,v])=>+((v.labour||{})[tr])||0);return{tr,avg:xs.reduce((a,b)=>a+b,0)/xs.length,peak:Math.max(...xs),last:xs[xs.length-1]}}).filter(x=>x.peak>0).sort((a,b)=>b.avg-a.avg);
+ const lost=days.reduce((t,[k,v])=>t+(+v.lost||0),0),wet=days.filter(([k,v])=>/rain|showers|snow/i.test(v.weather||'')).length;
+ $r.innerHTML=rhead('Labour & resources report',`${fmt(fromIso(days[0][0]))} to ${fmt(fromIso(days[days.length-1][0]))} · ${days.length} working days`)+
+ `<div class="mini"><div><span>Average operatives / day</span><b>${avg}</b></div><div><span>Peak day</span><b>${peak}</b></div><div><span>Latest day</span><b>${tot[tot.length-1]}</b><span>${fmt(fromIso(days[days.length-1][0]))}</span></div><div><span>Weather</span><b>${lost} h</b><span>lost · ${wet} wet days</span></div></div>
+ <div class="grid g-21"><div><h3 style="margin-bottom:8px">Operatives on site per day</h3><div class="cv md"><canvas id="cRepLb"></canvas></div></div><div><h3 style="margin-bottom:8px">Average labour by trade</h3><div class="pie"><div class="cv"><canvas id="cRepLp"></canvas></div><ul class="pl-list" id="repLpL"></ul></div></div></div>
+ <h3 style="margin:18px 0 8px">By trade</h3><div class="tbl"><table><thead><tr><th>Trade</th><th class="n">Average / day</th><th class="n">Peak</th><th class="n">Latest day</th></tr></thead><tbody>${per.map(x=>`<tr><td>${x.tr}</td><td class="n"><b>${x.avg.toFixed(1)}</b></td><td class="n">${x.peak}</td><td class="n">${x.last}</td></tr>`).join('')}</tbody></table></div>`;
+ mk('cRepLb',{type:'bar',data:{labels:days.map(([k])=>fmt(fromIso(k),false)),datasets:[{label:'Operatives',data:tot,backgroundColor:ctx=>ctx.raw>=avg?'#2563eb':'#93c5fd',borderRadius:4},{type:'line',label:'Average',data:tot.map(()=>avg),borderColor:'#f97316',borderDash:[5,4],borderWidth:2,pointRadius:0}]},options:{...baseOpts(),scales:{x:{grid:{display:false},ticks:{maxTicksLimit:10,maxRotation:0}},y:{beginAtZero:true,grid:{color:'#eef2f7'},ticks:{precision:0}}}}});
+ const top=per.slice(0,7),rest=per.slice(7).reduce((t,x)=>t+x.avg,0),lab=top.map(x=>x.tr).concat(rest?['Other trades']:[]),val=top.map(x=>Math.round(x.avg)).concat(rest?[Math.round(rest)]:[]),col=lab.map((l,j)=>TRADE_COL[j]);
+ mk('cRepLp',pieCfg(lab,val,col,0));pieList('repLpL',lab,val,col);
+}
+function repIssues(){
+ const all=[];Object.entries(DAYS).forEach(([k,v])=>(v.issues||[]).forEach(s=>all.push({...s,date:k})));all.sort((a,b)=>a.date<b.date?1:-1);
+ const open=all.filter(s=>s.status==='Open'),types=ISSUE_TYPES.filter(t=>all.some(s=>s.type===t)),tv=types.map(t=>all.filter(s=>s.type===t).length),tc=types.map((t,j)=>['#2563eb','#e11d48','#f59e0b','#7c3aed','#0ea5e9','#16a34a','#64748b'][ISSUE_TYPES.indexOf(t)]);
+ $('report').innerHTML=rhead('Issues register','Issues logged in daily reports, last 90 days')+
+ `<div class="mini"><div><span>Total logged</span><b>${all.length}</b></div><div><span>Open</span><b style="color:var(--ros)">${open.length}</b></div><div><span>Closed</span><b style="color:var(--grn)">${all.length-open.length}</b></div><div><span>NCRs</span><b>${all.filter(s=>s.type==='NCR').length}</b><span>${all.filter(s=>s.type==='H&S').length} H&amp;S observations</span></div></div>
+ ${all.length?`<div class="grid g-21"><div><h3 style="margin-bottom:8px">Open issues</h3><div class="tbl" style="max-height:360px"><table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Plot</th><th>Detail</th></tr></thead><tbody>${open.map(s=>`<tr><td class="nowrap">${fmt(fromIso(s.date))}</td><td><span class="tag t-late">${esc(s.type)}</span></td><td>${esc(s.plot)}</td><td>${esc(s.detail)}</td></tr>`).join('')||'<tr><td colspan="4">No open issues.</td></tr>'}</tbody></table></div></div>
+ <div><h3 style="margin-bottom:8px">By type</h3><div class="pie"><div class="cv"><canvas id="cRepI"></canvas><div class="ctr"><div><b>${all.length}</b><span>issues</span></div></div></div><ul class="pl-list" id="repIL"></ul></div></div></div>
+ <h3 style="margin:18px 0 8px">Full register</h3><div class="tbl" style="max-height:480px"><table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Plot</th><th>Detail</th><th>Status</th></tr></thead><tbody>${all.map(s=>`<tr><td class="nowrap">${fmt(fromIso(s.date))}</td><td>${esc(s.type)}</td><td>${esc(s.plot)}</td><td>${esc(s.detail)}</td><td><span class="tag ${s.status==='Open'?'t-late':'t-ok'}">${esc(s.status)}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty muted">No issues logged yet. Project managers add them on the Daily report page.</div>'}
+ <p class="note">To close an issue, open the daily report it was logged on and change its status.</p>`;
+ if(all.length){mk('cRepI',pieCfg(types,tv,tc));pieList('repIL',types,tv,tc)}
+}
+
+/* ================= daily report ================= */
+function dayFacts(D){const ev=[];S.forEach((s,i)=>s.done.forEach((d,k)=>{if(d===D)ev.push({i,k:k+1})}));return{ev,starts:U.filter(u=>u.started===D).length,active:U.filter((u,i)=>u.started!=null&&u.started<=D&&stageAt(S[i],D)<N).length}}
+function daily(){
+ $('dDate').value=iso(D);$('dDate').max=iso(TODAY);$('dTitle').textContent=fmtL(D);
+ const x=dayFacts(D),R=DAILY||{},lab=R.labour||{},heads=Object.values(lab).reduce((a,b)=>a+(+b||0),0),hand=x.ev.filter(e=>e.k===N).length;
+ $('dMeta').textContent=(META.name||'Residential scheme')+(R.by?` · Report by ${R.by}${R.at?' · saved '+ago(R.at):''}`:' · No report saved for this day yet');
+ const byStage={};x.ev.forEach(e=>(byStage[e.k]=byStage[e.k]||[]).push(e.i));
+ const tr=TRADES.filter(t=>+lab[t]);
+ let h=`<div class="mini"><div><span>Activities signed off</span><b>${x.ev.length}</b></div><div><span>Homes handed over</span><b>${hand}</b></div><div><span>Homes started</span><b>${x.starts}</b></div><div><span>Operatives on site</span><b>${heads||'—'}</b></div><div><span>Homes in progress</span><b>${x.active}</b></div><div><span>Weather</span><b style="font-size:16px">${R.weather?esc(R.weather):'—'}</b><span>${R.temp!=null&&R.temp!==''?esc(R.temp)+'°C':''}${+R.lost?' · '+esc(R.lost)+' h lost':''}</span></div></div>
+ <div class="grid g-2"><div><h3 style="margin-bottom:8px">Progress recorded</h3>`;
+ h+=Object.keys(byStage).length?`<div class="tbl"><table><thead><tr><th>Activity signed off</th><th class="n">Homes</th><th>Plots</th></tr></thead><tbody>${Object.keys(byStage).sort((a,b)=>b-a).map(k=>`<tr><td class="nowrap"><i class="sw" style="background:var(--ac)"></i> ${STAGES[k]}</td><td class="n"><b>${byStage[k].length}</b></td><td class="small">${byStage[k].map(i=>`<a href="#map" data-go="${U[i].plot}">${pad(U[i].plot)}</a>`).join(', ')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No activities signed off on this date.</p>';
+ h+=`</div><div><h3 style="margin-bottom:8px">Labour on site</h3>${heads?`<div class="pie"><div class="cv"><canvas id="cDayLab"></canvas><div class="ctr"><div><b>${heads}</b><span>operatives</span></div></div></div><ul class="pl-list" id="dayLabL"></ul></div>`:'<p class="muted">No labour return entered.</p>'}</div></div>`;
+ const iss=R.issues||[];
+ h+=`<h3 style="margin:18px 0 8px">Issues, inspections and safety</h3>${iss.length?`<div class="tbl"><table class="stack"><thead><tr><th>Type</th><th>Plot</th><th>Detail</th><th>Status</th></tr></thead><tbody>${iss.map(s=>`<tr><td>${esc(s.type)}</td><td>${esc(s.plot)}</td><td>${esc(s.detail)}</td><td><span class="tag ${s.status==='Open'?'t-late':'t-ok'}">${esc(s.status)}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">None logged.</p>'}
+ ${R.notes?`<h3 style="margin:18px 0 8px">Site diary</h3><p style="white-space:pre-wrap">${esc(R.notes)}</p>`:''}`;
+ $('daily').innerHTML=h;
+ if(heads){const v=tr.map(t=>+lab[t]),c=tr.map((t,j)=>TRADE_COL[TRADES.indexOf(t)]);CH.cDayLab&&CH.cDayLab.destroy();delete CH.cDayLab;if(view==='daily')mk('cDayLab',pieCfg(tr,v,c,'60%'));pieList('dayLabL',tr,v,c)}
+ dailyForm();
+}
+let formDirty=false;
+function dailyForm(force){
+ const F=$('dailyForm');if(!canEdit()||D>TODAY){F.innerHTML='';return}if(formDirty&&!force)return;
+ const R=DAILY||{},lab=R.labour||{};
+ F.innerHTML=`<details ${R.by?'':'open'} style="border-top:1px solid var(--line);margin-top:20px;padding-top:6px"><summary>${R.by?'Edit':'Fill in'} the daily report for ${fmt(D)}</summary>
+ <div class="form2"><label>Weather<select id="fW"><option value="">—</option>${WEATHER.map(w=>`<option${R.weather===w?' selected':''}>${w}</option>`).join('')}</select></label><label>Temperature °C<input type="number" id="fT" value="${esc(R.temp??'')}"></label><label>Hours lost to weather<input type="number" step="0.5" min="0" id="fL" value="${esc(R.lost??'')}"></label></div>
+ <h3 style="margin:18px 0 8px">Labour on site</h3><div class="labour">${TRADES.map((t,j)=>`<label>${t}<input type="number" min="0" data-t="${j}" value="${esc(lab[t]??'')}"></label>`).join('')}</div>
+ <h3 style="margin:18px 0 8px">Issues, inspections and safety</h3><div id="fIss"></div><button type="button" id="fAddIss">+ Add issue</button>
+ <h3 style="margin:18px 0 8px">Site diary notes</h3><textarea id="fN" placeholder="Visitors, instructions received, deliveries, delays…"></textarea>
+ <div class="bar" style="margin-top:12px"><button class="pri" id="fSave">Save daily report</button></div></details>`;
+ $('fN').value=R.notes||'';(R.issues||[]).forEach(addIssueRow);formDirty=false;
+}
+function addIssueRow(s={}){
+ const d=document.createElement('div');d.className='iss';
+ d.innerHTML=`<select class="t" aria-label="Type">${ISSUE_TYPES.map(t=>`<option>${t}</option>`).join('')}</select><input type="text" class="p" placeholder="Plot" aria-label="Plot"><input type="text" class="d" placeholder="Detail" aria-label="Detail"><select class="s" aria-label="Status"><option>Open</option><option>Closed</option></select><button type="button" class="x" aria-label="Remove issue">✕</button>`;
+ d.querySelector('.t').value=s.type||'RFI';d.querySelector('.p').value=s.plot||'';d.querySelector('.d').value=s.detail||'';d.querySelector('.s').value=s.status||'Open';
+ d.querySelector('.x').onclick=()=>{d.remove();formDirty=true};$('fIss').appendChild(d);
+}
+function subscribeDaily(){if(dailyUnsub)dailyUnsub();formDirty=false;DAILY=null;dailyUnsub=DB.onDaily(iso(D),v=>{DAILY=v;daily()})}
+function dailyText(){
+ const x=dayFacts(D),R=DAILY||{},L=[`DAILY SITE REPORT — ${fmtL(D)}`,(META.name||'Residential scheme')+(META.number?' · Project no. '+META.number:''),'',`Weather: ${R.weather||'—'}${R.temp!=null&&R.temp!==''?', '+R.temp+'°C':''}${+R.lost?', '+R.lost+' h lost':''}`,`Homes in progress: ${x.active}`,`Activities signed off: ${x.ev.length}`];
+ x.ev.sort((a,b)=>b.k-a.k).forEach(e=>L.push(`  Plot ${pad(U[e.i].plot)} (${addr(U[e.i])}) — ${STAGES[e.k]}`));
+ L.push('','Labour on site:');TRADES.filter(t=>+(R.labour||{})[t]).forEach(t=>L.push(`  ${t}: ${R.labour[t]}`));
+ L.push('','Issues:');(R.issues||[]).length?R.issues.forEach(s=>L.push(`  [${s.type}] Plot ${s.plot}: ${s.detail} (${s.status})`)):L.push('  None');
+ if(R.notes)L.push('','Site diary:',R.notes);if(R.by)L.push('',`Report by ${R.by}`);return L.join('\n');
+}
+
+/* ================= register & CSV ================= */
+let sortK='plot',sortD=1;
+function regRows(){
+ const q=$('rq').value.toLowerCase(),ph=$('rph').value,st=$('rst').value,sg=$('rsg').value;
+ const r=U.map(u=>({u,s:S[u.i]})).filter(({u,s})=>(!q||(pad(u.plot)+' '+addr(u)+' '+u.type+' '+u.ht).toLowerCase().includes(q))&&(ph===''||u.ph==ph)&&(!st||s.status===st)&&(sg===''||s.st==sg));
+ const val={plot:x=>x.u.plot,addr:x=>x.u.street+String(x.u.no).padStart(4,'0'),ph:x=>x.u.ph,ht:x=>x.u.ht,type:x=>x.u.type,st:x=>x.s.st,gap:x=>x.s.st-x.s.pst,last:x=>x.s.last||0,fc:x=>x.s.fc[N-1]};
+ return r.sort((a,b)=>{const A=val[sortK](a),B=val[sortK](b);return(A>B?1:A<B?-1:a.u.plot-b.u.plot)*sortD});
+}
+function register(){
+ const r=regRows();$('rcount').textContent=`${r.length} of ${U.length} homes`;
+ const th=(k,t)=>`<th data-k="${k}" aria-sort="${sortK===k?(sortD>0?'ascending':'descending'):'none'}">${t}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`;
+ $('reg').innerHTML=`<thead><tr>${th('plot','Plot')}${th('addr','Address')}${th('ph','Phase')}${th('ht','House type')}${th('type','Description')}${th('st','Last activity')}${th('gap','Status')}${th('last','Last update')}${th('fc','Handover (fc)')}</tr></thead><tbody>${r.map(({u,s})=>`<tr data-p="${u.plot}"><td><b>${pad(u.plot)}</b></td><td>${esc(addr(u))}</td><td>${u.ph+1}</td><td class="nowrap">${esc(u.ht)}</td><td>${esc(u.type)}</td><td class="nowrap">${STAGES[s.st]}</td><td>${tag(s.status)}</td><td class="nowrap">${fmt(s.last)}</td><td class="nowrap">${fmt(s.fc[N-1])}</td></tr>`).join('')}</tbody>`;
+}
+function csvOut(){const q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+ return['plot,address,phase,house_type,description,stage,stage_name,planned_stage,status,started,last_update,forecast_handover,planned_handover,updated_by,note'].concat(regRows().map(({u,s})=>[u.plot,addr(u),u.ph+1,u.ht,u.type,s.st,STAGES[s.st],s.pst,STATL[s.status],u.started!=null?iso(u.started):'',s.last!=null?iso(s.last):'',iso(s.fc[N-1]),iso(u.pd[N-1]),u.by,u.note].map(v=>q(String(v??''))).join(','))).join('\n')}
+async function importCsv(txt){
+ const lines=String(txt).trim().split(/\r?\n/);if(lines.length<2)return'No rows found.';
+ const hd=lines[0].toLowerCase().split(',').map(s=>s.trim()),ip=hd.indexOf('plot'),is=hd.indexOf('stage'),id=hd.indexOf('date'),inn=hd.indexOf('note');
+ if(ip<0||is<0)return'Header needs at least "plot" and "stage" columns.';
+ const changes=[];let bad=0;
+ lines.slice(1).forEach(l=>{const c=l.split(',');const p=parseInt(c[ip]),st=parseInt(c[is]),u=byPlot(p);let d=id>=0?fromIso(c[id]):TODAY;if(d==null||d>TODAY)d=TODAY;
+  if(!u||!(st>=0&&st<=N)){bad++;return}
+  const done=u.done.slice(0,st);while(done.length<st)done.push(Math.max(d,done.length?done[done.length-1]:0));
+  const data={done:done.map(iso)};if(st>0&&u.started==null)data.started=iso(done[0]);if(inn>=0&&c[inn])data.note=c.slice(inn).join(',').trim();changes.push({plot:p,data})});
+ if(!changes.length)return`Nothing to update${bad?` (${bad} rows skipped)`:''}.`;
+ await DB.bulk(changes);return`${changes.length} homes updated${bad?`, ${bad} rows skipped (plot must exist, stage 0–${N})`:''}.`;
+}
+
+/* ================= team ================= */
+function team(){
+ if(!ME||ME.role!=='admin')return;const order={admin:0,pm:1,viewer:2};
+ $('teamTbl').innerHTML=`<thead><tr><th>Person</th><th>Username</th><th>Role</th><th></th></tr></thead><tbody>${USERS.filter(u=>u.role!=='removed').sort((a,b)=>(order[a.role]??9)-(order[b.role]??9)||String(a.name).localeCompare(b.name)).map(u=>`<tr><td><div style="display:flex;gap:10px;align-items:center"><span class="av" style="width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;flex:none;background:${avc(u.name)}">${esc(initials(u.name))}</span><input type="text" data-uid="${esc(u.uid)}" data-f="name" value="${esc(u.name||'')}" aria-label="Name" style="width:100%"></div></td><td><b>${esc(u.username||'')}</b>${u.mustChange?' <span class="tag t-risk">Temporary password</span>':''}</td><td><select data-uid="${esc(u.uid)}" data-f="role" aria-label="Role"${u.uid===ME.uid?' disabled title="You cannot change your own role"':''}>${Object.entries(ROLE).filter(([k])=>k!=='pending').map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}</select></td><td class="n nowrap">${u.uid===ME.uid?'<span class="small muted">You</span>':`<button type="button" data-reset="${esc(u.uid)}">Reset password</button> <button type="button" data-rm="${esc(u.uid)}">Remove</button>`}</td></tr>`).join('')}</tbody>`;
+ if(document.activeElement&&['mName','mNum','mBy'].includes(document.activeElement.id))return;
+ $('mName').value=META.name||'';$('mNum').value=META.number||'';$('mBy').value=META.preparedBy||'';
+}
+
+/* ================= routing & wiring ================= */
+const safe=async(fn,ok)=>{try{await fn();if(ok)toast(ok)}catch(e){console.error(e);toast(/permission/i.test(e&&(e.code||e.message))?'Not saved: your account is view-only.':'Not saved: '+(e.message||e),true)}};
+function renderView(){
+ if(view==='dashboard')dashboard();if(view==='map'){paintMap();panel();bars()}if(view==='scurves')scurves();if(view==='reports')reports();if(view==='register')register();if(view==='team')team();
+ if(view==='daily')daily();
+}
+function refresh(){compute();header();renderView();if(view!=='map'){paintMap();panel()}daily()}
+function route(){const h=location.hash.slice(1),ok=['dashboard','map','scurves','reports','daily','register'].concat(ME&&ME.role==='admin'?['team']:[]);view=ok.includes(h)?h:'dashboard';
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
+ document.querySelectorAll('.nav a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ header();if(U.length||view==='team')renderView();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+const opts=STAGES.slice(1).map((n,j)=>`<option value="${j+1}">${n}</option>`).join('');
+$('actSel').innerHTML=opts;$('actSel').value=activity;$('scAct').innerHTML=opts;$('scAct').value=6;
+$('kAct').innerHTML=opts.replace(`<option value="${N}">${STAGES[N]}</option>`,`<option value="${N}">Homes completed &amp; handed over</option>`);$('kAct').value=N;
+$('rsg').innerHTML='<option value="">Any last activity</option>'+STAGES.map((n,k)=>`<option value="${k}">${n}</option>`).join('');
+$('stList').textContent=STAGES.map((n,k)=>k+' '+n).join(', ');document.querySelectorAll('.nN').forEach(e=>e.textContent=N);
+$('kAct').onchange=dashboard;$('kPh').onchange=dashboard;$('scAct').onchange=scurves;
+document.querySelectorAll('.seg button[data-c]').forEach(b=>b.onclick=()=>{colorBy=b.dataset.c;hidden.clear();document.querySelectorAll('.seg button[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));paintMap();bars()});
+$('actSel').onchange=e=>{activity=+e.target.value;hidden.clear();paintMap();bars()};
+$('actTbl').addEventListener('click',e=>{const tr=e.target.closest('tr[data-a]');if(!tr)return;activity=+tr.dataset.a;colorBy='activity';$('actSel').value=activity;hidden.clear();document.querySelectorAll('.seg button[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c==='activity'));paintMap();bars();$('map').scrollIntoView({behavior:'smooth',block:'center'})});
+$('legend').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,all=[...$('legend').querySelectorAll('button[data-k]')].map(x=>x.dataset.k);
+ if(!hidden.size)all.forEach(x=>x!==k&&hidden.add(x));else if(hidden.has(k))hidden.delete(k);else hidden.add(k);if(hidden.size===all.length||!hidden.size)hidden.clear();paintMap()};
+$('phaseSel').onchange=e=>{phaseZoom=e.target.value===''?'':+e.target.value;zoom();paintMap();bars()};
+$('find').oninput=e=>{query=e.target.value.trim();paintMap()};
+const tip=$('tip'),map=$('map');
+map.addEventListener('pointermove',e=>{const el=e.target.closest('.pl');if(!el){tip.style.display='none';return}const i=+el.dataset.i,u=U[i],s=S[i],r=map.parentNode.getBoundingClientRect();
+ tip.innerHTML=`<b>Plot ${pad(u.plot)}</b> · ${esc(addr(u))}<br>${esc(u.ht)} · ${STAGES[s.st]}<br>${colorBy==='activity'?STAGES[activity]+': '+ACT[act(i,activity)]:STATL[s.status]}`;
+ tip.style.display='block';const x=e.clientX-r.left,y=e.clientY-r.top;tip.style.left=Math.min(Math.max(4,x+14),r.width-tip.offsetWidth-4)+'px';tip.style.top=Math.max(4,y-tip.offsetHeight-10)+'px'});
+map.addEventListener('pointerleave',()=>tip.style.display='none');
+const select=p=>{selected=p;if(view!=='map')location.hash='map';paintMap();panel();if(innerWidth<1180)$('panel').scrollIntoView({behavior:'smooth',block:'start'})};
+map.addEventListener('click',e=>{const el=e.target.closest('.pl');if(el)select(U[+el.dataset.i].plot)});
+$('panel').addEventListener('click',e=>{
+ const tr=e.target.closest('tr[data-p]');if(tr)return select(+tr.dataset.p);
+ const id=e.target.id,p=selected,date=()=>{const d=fromIso($('pDate')&&$('pDate').value);return iso(Math.min(d??TODAY,TODAY))};
+ if(id==='pClose'){selected=null;paintMap();panel()}
+ if(id==='pStart'){e.target.disabled=true;safe(()=>DB.start(p,date()),`Plot ${pad(p)} marked started`)}
+ if(id==='pNext'){e.target.disabled=true;const s=S[byPlot(p).i],d=date();if(s.last!=null&&fromIso(d)<s.last){toast('Date is before the previous update.',true);e.target.disabled=false;return}safe(()=>DB.signOff(p,d),`Plot ${pad(p)}: ${STAGES[s.st+1]} signed off`)}
+ if(id==='pUndo'){e.target.disabled=true;safe(()=>DB.undo(p),`Plot ${pad(p)}: last update undone`)}
+ if(id==='pNoteSave'){const t=$('pNote').value;e.target.disabled=true;safe(async()=>{await DB.note(p,t);document.activeElement.blur()},'Notes saved')}
+});
+$('rtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b){report=b.dataset.r;reports()}});
+$('report').addEventListener('click',e=>{
+ if(e.target.id==='rPrint')window.print();
+ if(e.target.id==='rwPrev'){repWeek-=7;reports()}if(e.target.id==='rwNext'){repWeek=Math.min(repWeek+7,monday(TODAY));reports()}
+ const tr=e.target.closest('tr[data-p]');if(tr)select(+tr.dataset.p)});
+const prevWD=n=>{do n--;while(!isWD(n));return n},nextWD=n=>{do n++;while(!isWD(n));return n};
+const setD=v=>{D=v;subscribeDaily()};
+$('dPrev').onclick=()=>setD(prevWD(D));$('dNext').onclick=()=>setD(Math.min(nextWD(D),TODAY));$('dToday').onclick=()=>setD(TODAY);
+$('dDate').onchange=e=>{const v=fromIso(e.target.value);if(v!=null)setD(Math.min(v,TODAY))};
+$('dPrint').onclick=()=>window.print();
+$('daily').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();select(+a.dataset.go)}});
+$('dailyForm').addEventListener('input',()=>{formDirty=true});
+$('dailyForm').addEventListener('click',e=>{
+ if(e.target.id==='fAddIss'){addIssueRow();formDirty=true}
+ if(e.target.id==='fSave'){const lab={};document.querySelectorAll('#dailyForm [data-t]').forEach(i=>{if(i.value!=='')lab[TRADES[+i.dataset.t]]=Math.max(0,Math.round(+i.value))});
+  const issues=[...document.querySelectorAll('#fIss .iss')].map(d=>({type:d.querySelector('.t').value,plot:d.querySelector('.p').value.trim(),detail:d.querySelector('.d').value.trim(),status:d.querySelector('.s').value})).filter(s=>s.detail||s.plot);
+  const v={weather:$('fW').value,temp:$('fT').value===''?'':+$('fT').value,lost:$('fL').value===''?'':+$('fL').value,labour:lab,issues,notes:$('fN').value};
+  e.target.disabled=true;safe(async()=>{await DB.saveDaily(iso(D),v);formDirty=false;dailyForm(true)},'Daily report saved').finally(()=>{if($('fSave'))$('fSave').disabled=false})}
+});
+const openOv=(t,txt)=>{$('ovT').textContent=t;$('ovTxt').value=txt;$('ov').classList.add('on')};
+$('dCopy').onclick=async()=>{const t=dailyText();try{await navigator.clipboard.writeText(t);toast('Daily report copied')}catch(err){openOv('Daily report',t)}};
+$('exp').onclick=()=>openOv('Unit register (CSV)',csvOut());
+$('ovX').onclick=()=>$('ov').classList.remove('on');
+$('ovCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('ovTxt').value);toast('Copied')}catch(err){$('ovTxt').select();toast('Press Ctrl+C to copy')}};
+['rq','rph','rst','rsg'].forEach(id=>$(id).addEventListener('input',register));
+$('reg').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(th){sortD=sortK===th.dataset.k?-sortD:1;sortK=th.dataset.k;return register()}const tr=e.target.closest('tr[data-p]');if(tr)select(+tr.dataset.p)});
+$('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('csvMsg').textContent='Updating…';try{$('csvMsg').textContent=await importCsv(await f.text())}catch(err){$('csvMsg').textContent='Not saved: '+err.message}};
+$('csvApply').onclick=async()=>{$('csvMsg').textContent='Updating…';try{$('csvMsg').textContent=await importCsv($('csvText').value)}catch(err){$('csvMsg').textContent='Not saved: '+err.message}};
+$('teamTbl').addEventListener('change',e=>{const t=e.target;if(!t.dataset.uid)return;safe(()=>DB.setUser(t.dataset.uid,{[t.dataset.f]:t.value.trim()}),t.dataset.f==='role'?'Role updated':'Name updated')});
+$('mSave').onclick=()=>safe(()=>DB.saveMeta({name:$('mName').value.trim(),number:$('mNum').value.trim(),preparedBy:$('mBy').value.trim()}),'Project details saved');
+[0,1,2,3].forEach(p=>$('st'+p).value=iso(addWD(monday(TODAY)+7*(1+p*16)-1,1)));
+$('seedGo').onclick=()=>{if($('seedConfirm').value.trim()!=='REPLACE'){$('seedMsg').textContent='Type REPLACE in the box to confirm.';return}
+ const kind=$('seedKind').value,starts=kind==='sample'?SAMPLE_STARTS:[0,1,2,3].map(p=>fromIso($('st'+p).value));
+ if(starts.some(s=>s==null)){$('seedMsg').textContent='Enter a start date for every phase.';return}
+ $('seedGo').disabled=true;$('seedMsg').textContent='Creating 500 homes…';
+ safe(async()=>{await DB.seed(generate(kind,starts));$('seedMsg').textContent='Done.';$('seedConfirm').value=''},'Homes created').finally(()=>$('seedGo').disabled=false)};
+
+/* ================= sign-in ================= */
+{let g='',seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647,fill=x=>{const v=r()+x;return v<.95?'#22c55e':v<1.12?'#facc15':v<1.26?'#38bdf8':'#ffffff'};
+ [[20,20,14,0],[20,74,14,.1],[40,150,12,.25],[40,204,12,.4]].forEach(([x,y,n,b])=>{g+=`<rect x="${x-5}" y="${y-5}" width="${n*36+6}" height="50" rx="6" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.18)"/>`;for(let i=0;i<n;i++)g+=`<rect x="${x+i*36}" y="${y}" width="32" height="40" rx="4" fill="${fill(b+i*.02)}"/>`});$('plan').innerHTML=g}
+$('lShow').onclick=()=>{const p=$('lP'),on=p.type==='password';p.type=on?'text':'password';$('lShow').textContent=on?'Hide':'Show';$('lShow').setAttribute('aria-label',on?'Hide password':'Show password')};
+const UNAME=/^[a-z0-9][a-z0-9._-]{2,29}$/,normU=v=>String(v||'').trim().toLowerCase();
+const authMsg=e=>{const c=(e&&e.code||'')+(/offline|unavailable/i.test(e&&e.message||'')?' network':'');return/invalid-credential|wrong-password|user-not-found|invalid-login|invalid-email/.test(c)?'Username or password not recognised.':/username-taken|email-already-in-use/.test(c)?'That username is already taken — choose another.':/weak-password/.test(c)?'Use a password of at least 8 characters.':/too-many-requests/.test(c)?'Too many attempts. Wait a few minutes, or ask your admin to reset your password.':/network/.test(c)?'No connection. Check your internet and try again.':/requires-recent-login/.test(c)?'For security, sign out and sign in again, then try once more.':/user-disabled/.test(c)?'This account has been switched off.':/operation-not-allowed/.test(c)?'Username sign-in isn\'t switched on in Firebase yet (see setup guide, step 2).':/permission/.test(c)?'You don\'t have permission to do that.':'Something went wrong: '+(e.message||c)};
+const pwCheck=(a,b)=>a.length<8?'Use a password of at least 8 characters.':a!==b?'The two passwords don\'t match.':'';
+const genPw=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ',a='abcdefghijkmnpqrstuvwxyz',d='23456789',r=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n,p=s=>s[r(s.length)];return p(A)+p(a)+p(a)+p(a)+'-'+p(d)+p(d)+p(d)+p(d)+'-'+p(A)+p(a)+p(a)};
+$('loginF').addEventListener('submit',async e=>{e.preventDefault();const un=normU($('lU').value),pw=$('lP').value;$('lErr').style.color='';
+ if(!un||!pw){$('lErr').textContent='Enter your username and password.';return}
+ $('lGo').disabled=true;$('lGo').textContent='Signing in…';$('lErr').textContent='';
+ try{await DB.signIn(un,pw,$('lShared').checked)}catch(err){$('lErr').textContent=authMsg(err);$('lP').value='';$('lP').focus()}
+ $('lGo').disabled=false;$('lGo').textContent='Sign in'});
+$('setupF').addEventListener('submit',async e=>{e.preventDefault();const n=$('aN').value.trim(),un=normU($('aU').value),p=$('aP').value,m=pwCheck(p,$('aP2').value);
+ $('aErr').textContent=!n?'Enter your name.':!UNAME.test(un)?'Username: 3–30 letters or numbers (dots, dashes and underscores allowed).':m;if($('aErr').textContent)return;
+ $('aGo').disabled=true;$('aGo').textContent='Creating…';
+ try{await DB.createAdmin({name:n,username:un,password:p});location.reload()}catch(err){$('aErr').textContent=authMsg(err);$('aGo').disabled=false;$('aGo').textContent='Create admin account'}});
+$('newPwF').addEventListener('submit',async e=>{e.preventDefault();const p=$('npP').value,m=pwCheck(p,$('npP2').value);$('npErr').textContent=m;if(m)return;
+ $('npGo').disabled=true;$('npGo').textContent='Saving…';
+ try{await DB.setNewPassword(p);toast('Password saved');ME.mustChange=false;onUser(ME)}catch(err){$('npErr').textContent=authMsg(err)}
+ $('npGo').disabled=false;$('npGo').textContent='Save and continue'});
+$('mePw').onclick=()=>{['pwC','pwN','pwN2'].forEach(x=>$(x).value='');$('pwErr').textContent='';$('pwU').value=ME.username||'';$('pwDlg').classList.add('on');setTimeout(()=>$('pwC').focus(),50)};
+$('pwX').onclick=()=>$('pwDlg').classList.remove('on');
+$('pwF').addEventListener('submit',async e=>{e.preventDefault();const m=pwCheck($('pwN').value,$('pwN2').value);$('pwErr').textContent=m;if(m)return;
+ $('pwGo').disabled=true;try{await DB.changePassword($('pwC').value,$('pwN').value);$('pwDlg').classList.remove('on');toast('Password changed')}catch(err){$('pwErr').textContent=/invalid-credential|wrong-password/.test(err.code||'')?'Current password is not right.':authMsg(err)}$('pwGo').disabled=false});
+const showCred=(name,un,pw,what)=>{const site=location.href.split('#')[0];const txt=`${what} for Site Progress\nWebsite: ${site}\nUsername: ${un}\nTemporary password: ${pw}\nYou'll choose your own password the first time you sign in.`;
+ $('cred').hidden=false;$('cred').innerHTML=`<p>${esc(what)} for <b>${esc(name)}</b>. Send these to them now; the password isn't shown again.</p><div class="crow"><span>Username</span><b>${esc(un)}</b></div><div class="crow"><span>Password</span><b class="mono">${esc(pw)}</b></div><button type="button" class="pri" id="credCopy" style="margin-top:10px">Copy login details</button>`;
+ $('credCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Login details copied — paste them into an email or WhatsApp')}catch(e){openOv('Login details',txt)}}};
+$('nuGen').onclick=()=>{$('nuP').value=genPw()};$('nuP').value=genPw();
+$('nuGo').onclick=async()=>{const n=$('nuN').value.trim(),un=normU($('nuU').value),r=$('nuR').value,p=$('nuP').value.trim();
+ const m=!n?'Enter their name.':!UNAME.test(un)?'Username: 3–30 letters or numbers (dots, dashes and underscores allowed).':p.length<8?'Temporary password needs at least 8 characters.':'';
+ $('nuMsg').style.color=m?'var(--ros)':'';$('nuMsg').textContent=m;if(m)return;
+ $('nuGo').disabled=true;$('nuMsg').textContent='Adding…';
+ try{await DB.addUser({name:n,username:un,role:r,password:p});showCred(n,un,p,'Login details');$('nuMsg').textContent='';$('nuN').value='';$('nuU').value='';$('nuP').value=genPw();toast(`${n} added as ${ROLE[r]}`)}catch(err){$('nuMsg').style.color='var(--ros)';$('nuMsg').textContent=authMsg(err)}
+ $('nuGo').disabled=false};
+$('teamTbl').addEventListener('click',async e=>{const rs=e.target.closest('[data-reset]'),rm=e.target.closest('[data-rm]');if(!rs&&!rm)return;const id=rs?rs.dataset.reset:rm.dataset.rm,u=USERS.find(x=>x.uid===id);if(!u)return;
+ if(rs){const p=genPw();rs.disabled=true;try{await DB.resetPassword(u,p);showCred(u.name,u.username,p,'New password');toast('Password reset for '+u.name);$('cred').scrollIntoView({behavior:'smooth',block:'center'})}catch(err){toast(authMsg(err),true)}rs.disabled=false}
+ if(rm){if(rm.dataset.sure!=='1'){rm.dataset.sure='1';rm.textContent='Click again to remove';rm.style.color='var(--ros)';setTimeout(()=>{if(rm.isConnected){rm.dataset.sure='';rm.textContent='Remove';rm.style.color=''}},4000);return}
+  safe(()=>DB.removeUser(u),u.name+' removed')}});
+const logout=async()=>{try{await DB.signOut()}catch(e){}location.replace(location.pathname)};
+$('logout').onclick=logout;$('npOut').onclick=logout;$('noAccOut').onclick=logout;
+
+/* ================= start-up ================= */
+let started=false,firstLog=true;const seen=new Set();
+function show(id){['gate','pending','app','boot'].forEach(x=>$(x).hidden=x!==id)}
+function gateBox(id){show('pending');['setupBox','newPwBox','noAccBox'].forEach(x=>$(x).hidden=x!==id)}
+function onUser(u){
+ ME=u;
+ if(!u){show('gate');$('demoNote').hidden=DB.mode!=='demo';setTimeout(()=>$('lU').focus(),50);return}
+ if(!['admin','pm','viewer'].includes(u.role)){gateBox('noAccBox');return}
+ if(u.mustChange){gateBox('newPwBox');$('npU').value=u.username||'';['npP','npP2'].forEach(x=>$(x).value='');$('npErr').textContent='';setTimeout(()=>$('npP').focus(),50);return}
+ show('app');$('meName').textContent=u.name;$('meRole').textContent=ROLE[u.role]+(DB.mode==='demo'?' · demo':'');$('meAv').textContent=initials(u.name);$('meAv').style.background=avc(u.name);
+ $('teamTab').hidden=u.role!=='admin';document.querySelectorAll('.editOnly').forEach(e=>e.hidden=!canEdit());
+ $('live').lastElementChild.textContent=DB.mode==='demo'?'Demo mode':'Live';$('live').classList.toggle('off',DB.mode==='demo');
+ if(started)return;started=true;
+ drawMapBase();zoom();route();
+ DB.onError=e=>{$('live').classList.add('off');$('live').lastElementChild.textContent='Offline';toast(/permission/i.test(e.code||'')?'Your account does not have access to this data.':'Connection problem: '+(e.message||e.code),true)};
+ DB.onMeta(m=>{META=m||{};header();if(view==='team')team();if(view==='reports')reports()});
+ DB.onUnits(docs=>{const sig=u=>u.done.length+(u.started!=null?100:0)+u.note.length*1000,before=new Map(U.map(u=>[u.plot,sig(u)]));buildU(docs);
+  if(before.size)U.forEach(u=>{if(before.has(u.plot)&&before.get(u.plot)!==sig(u))flash(u.plot)});
+  $('boot').hidden=true;refresh();
+  if(!U.length){$('kpis').innerHTML=`<div class="card empty" style="grid-column:1/-1"><h2>No homes set up yet</h2><p class="muted">${ME.role==='admin'?'Go to <a href="#team">Team &amp; setup</a> to create the 500 homes and their programme.':'Ask the project admin to set up the homes.'}</p></div>`}});
+ DB.onLog(list=>{LOG=list||[];list.forEach(e=>{if(!seen.has(e.id)){seen.add(e.id);if(!firstLog&&e.by!==ME.name)toast(`${e.by} ${feedText(e).replace(/<[^>]+>/g,'')}`)}});firstLog=false;if(view==='dashboard')feed()});
+ DB.onDailyRange(iso(TODAY-120),iso(TODAY),o=>{DAYS=o||{};if(view==='reports'&&['labour','issues','weekly'].includes(report))reports()});
+ if(u.role==='admin')DB.onUsers(list=>{USERS=list||[];if(view==='team')team()});
+ subscribeDaily();
+}
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s)});
+(async()=>{
+ const configured=FIREBASE_CONFIG.apiKey&&!/^PASTE/.test(FIREBASE_CONFIG.apiKey);
+ try{
+  const charts=loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js').catch(()=>loadScript('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js')).then(()=>{Chart.defaults.font.family='"Plus Jakarta Sans",system-ui,sans-serif';Chart.defaults.font.size=12;Chart.defaults.color='#64748b';if(started&&U.length)renderView()}).catch(()=>console.warn('Charts unavailable'));
+  if(configured)DB=await firebaseLayer();else DB=demoLayer();
+  if(await DB.setupNeeded()){gateBox('setupBox');setTimeout(()=>$('aN').focus(),50);return}
+  DB.onAuth(onUser);
+ }catch(e){$('bootMsg').textContent='Could not connect: '+e.message+'. Check your internet connection and the Firebase settings in this file.'}
+})();
+}
+</script>
+</body>
+</html>
